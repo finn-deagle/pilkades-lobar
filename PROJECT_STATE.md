@@ -28,9 +28,9 @@
 ---
 
 ## 3. PROGRES MODUL & TASK AKTIF (WORK IN PROGRESS)
-- **Modul Aktif:** Milestone 2 — Modul Settings & Jadwal WITA (Stage 5)
-- **Task Aktif:** `TSK-IMP-012` (Modul Settings — Backend API) — Selesai, menunggu commit User
-- **Estimasi / Status Progres:** 7 / 18 Task selesai (~39% total rencana)
+- **Modul Aktif:** Milestone 2 — Selesai (4/4 Task)
+- **Task Aktif:** `TSK-IMP-013` (Modul Settings — Frontend UI & AdminNav) — Selesai, menunggu commit User
+- **Estimasi / Status Progres:** 8 / 18 Task selesai (~44% total rencana)
 
 ---
 
@@ -39,6 +39,7 @@
 - **2026-12-03:** Penyelesaian `TSK-IMP-010` (Backend Auth Admin & 3-Mode Operator JWT cookie, RBAC & WITA schedule guards, Audit Log service, Next.js 16 `proxy.ts`, dan `instrumentation.ts` `ipv4first`).
 - **2026-12-03:** Penyelesaian `TSK-IMP-011` (Halaman `/admin/login` dan portal masuk adaptif `/operator/login` untuk mode PIN, Password, Magic Link `?token=...` & status jadwal WITA).
 - **2026-12-03:** Penyelesaian `TSK-IMP-012` (Backend API `/api/v1/admin/settings` & `/close-election` untuk tanggal pelaksanaan WITA, mode akses Operator, tutup manual, dan audit log).
+- **2026-12-03:** Penyelesaian `TSK-IMP-013` (Komponen navigasi `AdminNav` & halaman `/admin/settings` untuk jadwal WITA, pemilih 4 mode akses Operator, dan modal tutup pelaksanaan) — **Milestone 2 Selesai**.
 
 ---
 
@@ -58,5 +59,5 @@
 ---
 
 ## 7. LANGKAH BERIKUTNYA (NEXT STEPS)
-1. User melakukan commit `TSK-IMP-012` di GitHub Desktop.
-2. Melanjutkan eksekusi **`TSK-IMP-013`** (*Modul Settings — Frontend UI* untuk `/admin/settings` & komponen navigasi Admin).
+1. User melakukan commit `TSK-IMP-013` di GitHub Desktop.
+2. Memilih jalur lanjutan: **Milestone 3 (`TSK-IMP-020`: Master Desa & Calon API)** sesuai urutan, atau langsung jalur kritis presentasi **Milestone 4 (`TSK-IMP-030`: Input Suara & Upload C1 API)** karena 77 desa & 300 calon sudah di-seed.

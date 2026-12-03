@@ -1,0 +1,426 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { CalendarClock, Lock, LockOpen, Save, ShieldAlert } from 'lucide-react';
+import { AdminNav } from '@/components/shared/AdminNav';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
+import { Modal } from '@/components/ui/Modal';
+import { ToastBanner } from '@/components/ui/Toast';
+import { cn } from '@/lib/utils';
+import type { OperatorAuthMode, ScheduleStatus } from '@/shared/types/api';
+import type { SystemSettingsRow } from '@/shared/types/database';
+import { ApiClientError, apiClient } from '@/shared/utils/api-client';
+import { formatDateWita, formatShortDateID } from '@/shared/utils/formatters';
+
+interface SettingsPayload {
+  settings: SystemSettingsRow;
+  schedule_status: ScheduleStatus;
+}
+
+const AUTH_MODE_OPTIONS: ReadonlyArray<{
+  value: OperatorAuthMode;
+  title: string;
+  desc: string;
+}> = [
+  {
+    value: 'PIN',
+    title: 'Kode Operator + PIN (6 Digit)',
+    desc: 'Paling praktis di layar HP tanpa perlu mengetik email/password panjang.',
+  },
+  {
+    value: 'PASSWORD',
+    title: 'Username & Password',
+    desc: 'Login standar dengan username unik dan kata sandi per operator.',
+  },
+  {
+    value: 'MAGIC_LINK',
+    title: 'Link Khusus Ber-Token (Magic URL)',
+    desc: 'Operator cukup membuka tautan unik dari Admin (mirip Google Form ber-token aman).',
+  },
+  {
+    value: 'ALL',
+    title: 'Izinkan Ketiganya (Fleksibel)',
+    desc: 'Operator dapat masuk memakai salah satu dari PIN, Password, atau Link Khusus.',
+  },
+];
+
+export default function AdminSettingsPage() {
+  const router = useRouter();
+  const [data, setData] = useState<SettingsPayload | null>(null);
+  const [electionDate, setElectionDate] = useState('');
+  const [authMode, setAuthMode] = useState<OperatorAuthMode>('PIN');
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isTogglingLock, setIsTogglingLock] = useState(false);
+  const [showCloseModal, setShowCloseModal] = useState(false);
+  const [showReopenModal, setShowReopenModal] = useState(false);
+  const [closeReason, setCloseReason] = useState('');
+
+  const [feedback, setFeedback] = useState<{
+    variant: 'success' | 'error';
+    title: string;
+    message: string;
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function loadSettings() {
+      try {
+        const payload = await apiClient.get<SettingsPayload>('/api/v1/admin/settings');
+        if (!active) return;
+        setData(payload);
+        setElectionDate(payload.settings.election_date ?? payload.schedule_status.today_wita);
+        setAuthMode(payload.settings.operator_auth_mode);
+      } catch (err) {
+        if (!active) return;
+        if (err instanceof ApiClientError && (err.status === 401 || err.status === 403)) {
+          router.replace('/admin/login');
+          return;
+        }
+        setFeedback({
+          variant: 'error',
+          title: 'Gagal Memuat Pengaturan',
+          message: err instanceof ApiClientError ? err.message : 'Tidak dapat terhubung ke server.',
+        });
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    }
+
+    void loadSettings();
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  async function handleSaveSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFeedback(null);
+    setIsSaving(true);
+
+    try {
+      const updated = await apiClient.patch<SettingsPayload>('/api/v1/admin/settings', {
+        election_date: electionDate || null,
+        operator_auth_mode: authMode,
+      });
+      setData(updated);
+      setFeedback({
+        variant: 'success',
+        title: 'Pengaturan Disimpan',
+        message: 'Jadwal pelaksanaan WITA dan mode akses Operator telah diperbarui.',
+      });
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        title: 'Gagal Menyimpan',
+        message: err instanceof ApiClientError ? err.message : 'Terjadi kesalahan sistem.',
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleCloseElection() {
+    setFeedback(null);
+    setIsTogglingLock(true);
+    try {
+      const updated = await apiClient.post<SettingsPayload>(
+        '/api/v1/admin/settings/close-election',
+        {
+          confirm: true,
+          reason: closeReason.trim() || undefined,
+        },
+      );
+      setData(updated);
+      setShowCloseModal(false);
+      setCloseReason('');
+      setFeedback({
+        variant: 'success',
+        title: 'Pelaksanaan Ditutup',
+        message: 'Seluruh proses penginputan oleh Operator kini dikunci permanen.',
+      });
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        title: 'Gagal Menutup Pelaksanaan',
+        message: err instanceof ApiClientError ? err.message : 'Terjadi kesalahan sistem.',
+      });
+    } finally {
+      setIsTogglingLock(false);
+    }
+  }
+
+  async function handleReopenElection() {
+    setFeedback(null);
+    setIsTogglingLock(true);
+    try {
+      const updated = await apiClient.patch<SettingsPayload>('/api/v1/admin/settings', {
+        is_manually_closed: false,
+      });
+      setData(updated);
+      setShowReopenModal(false);
+      setFeedback({
+        variant: 'success',
+        title: 'Penguncian Manual Dibuka',
+        message: 'Status kini mengikuti tanggal pelaksanaan WITA yang ditetapkan.',
+      });
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        title: 'Gagal Membuka Penguncian',
+        message: err instanceof ApiClientError ? err.message : 'Terjadi kesalahan sistem.',
+      });
+    } finally {
+      setIsTogglingLock(false);
+    }
+  }
+
+  const schedule = data?.schedule_status;
+  const settings = data?.settings;
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC]">
+      <AdminNav />
+
+      <main className="mx-auto max-w-3xl space-y-5 px-4 py-6">
+        <div>
+          <h1 className="text-xl font-bold text-[#0F172A] sm:text-2xl">Pengaturan Sistem</h1>
+          <p className="mt-1 text-sm text-[#475569]">
+            Atur tanggal pelaksanaan Pilkades (WITA), metode masuk Operator, dan kunci masa input.
+          </p>
+        </div>
+
+        {feedback && (
+          <ToastBanner
+            variant={feedback.variant}
+            title={feedback.title}
+            message={feedback.message}
+            onDismiss={() => setFeedback(null)}
+          />
+        )}
+
+        {isLoading ? (
+          <div className="space-y-4">
+            <div className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+            <div className="h-72 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+          </div>
+        ) : (
+          <>
+            {schedule && (
+              <Card>
+                <CardHeader>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <CalendarClock className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
+                      <CardTitle>Status Jendela Input Operator</CardTitle>
+                    </div>
+                    <Badge variant={schedule.is_open ? 'valid' : 'locked'}>
+                      {schedule.is_open ? 'INPUT SEDANG DIBUKA' : 'INPUT TERKUNCI'}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="grid gap-3 text-sm sm:grid-cols-2">
+                  <div className="rounded-xl bg-slate-50 p-3">
+                    <p className="text-xs text-[#475569]">Hari Ini (Acuan Server WITA)</p>
+                    <p className="mt-0.5 font-semibold text-[#0F172A]">
+                      {formatShortDateID(schedule.today_wita)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 p-3">
+                    <p className="text-xs text-[#475569]">Tanggal Pelaksanaan Aktif</p>
+                    <p className="mt-0.5 font-semibold text-[#0F172A]">
+                      {formatShortDateID(schedule.election_date)}
+                    </p>
+                  </div>
+                  {!schedule.is_open && schedule.reason && (
+                    <p className="sm:col-span-2 text-xs font-medium text-[#B91C1C]">
+                      Alasan terkunci: {schedule.reason}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Jadwal Pelaksanaan &amp; Mode Akses Operator</CardTitle>
+                <CardDescription>
+                  Operator hanya dapat menyimpan atau mengirim data pada tanggal pelaksanaan yang
+                  aktif.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleSaveSettings} className="space-y-5">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-end gap-2">
+                      <div className="min-w-[200px] flex-1">
+                        <Input
+                          label="Tanggal Pelaksanaan Pilkades (WITA)"
+                          type="date"
+                          value={electionDate}
+                          onChange={(e) => setElectionDate(e.target.value)}
+                          required
+                        />
+                      </div>
+                      {schedule && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setElectionDate(schedule.today_wita)}
+                        >
+                          Set Hari Ini ({schedule.today_wita})
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <p className="text-sm font-medium text-[#0F172A]">
+                      Mode Masuk Operator yang Diaktifkan
+                    </p>
+                    <div className="grid gap-2.5 sm:grid-cols-2">
+                      {AUTH_MODE_OPTIONS.map((opt) => {
+                        const selected = authMode === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => setAuthMode(opt.value)}
+                            className={cn(
+                              'flex min-h-[76px] flex-col items-start rounded-xl border p-3.5 text-left transition',
+                              selected
+                                ? 'border-[#0F766E] bg-teal-50/70 ring-1 ring-[#0F766E]'
+                                : 'border-slate-200 bg-white hover:bg-slate-50',
+                            )}
+                          >
+                            <span className="text-sm font-bold text-[#0F172A]">{opt.title}</span>
+                            <span className="mt-1 text-xs leading-relaxed text-[#475569]">
+                              {opt.desc}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end">
+                    <Button type="submit" size="lg" isLoading={isSaving} className="w-full sm:w-auto">
+                      <Save className="h-4 w-4" aria-hidden="true" />
+                      Simpan Pengaturan
+                    </Button>
+                  </div>
+                </form>
+              </CardContent>
+            </Card>
+
+            <Card className="border-red-200">
+              <CardHeader className="border-red-100 bg-red-50/50">
+                <div className="flex items-center gap-2 text-[#B91C1C]">
+                  <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+                  <CardTitle className="text-[#B91C1C]">
+                    Penguncian Manual Masa Pelaksanaan
+                  </CardTitle>
+                </div>
+                <CardDescription>
+                  Gunakan kontrol ini untuk menutup seluruh penginputan Operator seketika setelah
+                  pemungutan dan penghitungan selesai.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {settings?.is_manually_closed ? (
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="text-sm">
+                      <p className="font-semibold text-[#B91C1C]">
+                        Pelaksanaan telah ditutup secara manual.
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#475569]">
+                        Ditutup pada: {formatDateWita(settings.closed_at)}
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowReopenModal(true)}
+                      className="border-red-300 text-[#B91C1C] hover:bg-red-50"
+                    >
+                      <LockOpen className="h-4 w-4" aria-hidden="true" />
+                      Buka Kembali Penginputan
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-sm text-[#475569]">
+                      Setelah ditutup, Operator tidak dapat menyimpan draft maupun mengunggah Form
+                      C1. Admin tetap bisa menyelesaikan verifikasi tertunda.
+                    </p>
+                    <Button
+                      variant="danger"
+                      onClick={() => setShowCloseModal(true)}
+                      className="shrink-0"
+                    >
+                      <Lock className="h-4 w-4" aria-hidden="true" />
+                      Selesaikan &amp; Kunci Sekarang
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </>
+        )}
+      </main>
+
+      <Modal
+        open={showCloseModal}
+        title="Tutup & Kunci Pelaksanaan?"
+        description="Seluruh Operator lapangan akan langsung kehilangan akses simpan draft dan submit final."
+        onClose={() => !isTogglingLock && setShowCloseModal(false)}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setShowCloseModal(false)}
+              disabled={isTogglingLock}
+            >
+              Batal
+            </Button>
+            <Button variant="danger" onClick={handleCloseElection} isLoading={isTogglingLock}>
+              Ya, Tutup &amp; Kunci Semua Input
+            </Button>
+          </>
+        }
+      >
+        <Input
+          label="Catatan Penutupan (Opsional)"
+          placeholder="Contoh: Seluruh TPS selesai dihitung pukul 17:00 WITA"
+          value={closeReason}
+          onChange={(e) => setCloseReason(e.target.value)}
+        />
+      </Modal>
+
+      <Modal
+        open={showReopenModal}
+        title="Buka Kembali Penguncian Manual?"
+        description="Penginputan Operator akan dibuka kembali apabila tanggal hari ini (WITA) sama dengan tanggal pelaksanaan."
+        onClose={() => !isTogglingLock && setShowReopenModal(false)}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setShowReopenModal(false)}
+              disabled={isTogglingLock}
+            >
+              Batal
+            </Button>
+            <Button onClick={handleReopenElection} isLoading={isTogglingLock}>
+              Ya, Buka Kembali
+            </Button>
+          </>
+        }
+      />
+    </div>
+  );
+}
