@@ -1,5 +1,6 @@
 import { getSystemScheduleContext } from '@/lib/auth/guards';
 import { RecapRepository } from '@/modules/recap/recap.repository';
+import { C1StorageService } from '@/modules/tally/storage.service';
 import type { ApiErrorCode, TpsStatus } from '@/shared/types/api';
 import type { VillageCandidateRecapRow } from '@/shared/types/database';
 
@@ -66,7 +67,10 @@ function pickLeader(
 }
 
 export class RecapService {
-  constructor(private readonly repo = new RecapRepository()) {}
+  constructor(
+    private readonly repo = new RecapRepository(),
+    private readonly storage = new C1StorageService(),
+  ) {}
 
   async getPublicSummary() {
     const [villages, candidates, districts, lastUpdatedAt, scheduleCtx] = await Promise.all([
@@ -297,6 +301,14 @@ export class RecapService {
       };
     });
 
+    const publicC1Paths: string[] = [];
+    for (const row of tpsRows) {
+      if (row.status === 'TERVERIFIKASI' && row.c1_photo_path) {
+        publicC1Paths.push(row.c1_photo_path);
+      }
+    }
+    const signedUrlMap = await this.storage.createSignedC1Urls(publicC1Paths);
+
     const tpsByNumber = new Map(tpsRows.map((r) => [r.tps_number, r]));
     const tpsCount = toInt(progress.tps_count);
     const tpsStatuses: Array<{
@@ -304,6 +316,9 @@ export class RecapService {
       status: TpsStatus;
       submitted_at: string | null;
       verified_at: string | null;
+      has_c1_photo: boolean;
+      c1_signed_url: string | null;
+      c1_uploaded_at: string | null;
     }> = [];
 
     let lastUpdatedAt: string | null = null;
@@ -315,11 +330,20 @@ export class RecapService {
 
     for (let tps = 1; tps <= tpsCount; tps += 1) {
       const row = tpsByNumber.get(tps);
+      const isPubliclyVisible = row !== undefined && row.status === 'TERVERIFIKASI';
+      const signedUrl =
+        isPubliclyVisible && row.c1_photo_path
+          ? (signedUrlMap.get(row.c1_photo_path) ?? null)
+          : null;
+
       tpsStatuses.push({
         tps_number: tps,
         status: row ? row.status : 'BELUM_DIISI',
         submitted_at: row?.submitted_at ?? null,
         verified_at: row?.verified_at ?? null,
+        has_c1_photo: Boolean(signedUrl),
+        c1_signed_url: signedUrl,
+        c1_uploaded_at: signedUrl ? (row?.c1_uploaded_at ?? null) : null,
       });
     }
 

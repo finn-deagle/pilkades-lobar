@@ -13,6 +13,8 @@ export interface PublicDistrictItem {
 export interface PublicTpsSubmissionStatusRow {
   tps_number: number;
   status: SubmissionWorkflowStatus;
+  c1_photo_path: string | null;
+  c1_uploaded_at: string | null;
   submitted_at: string | null;
   verified_at: string | null;
   updated_at: string;
@@ -89,7 +91,7 @@ export class RecapRepository {
     const supabase = createAdminClient();
     const { data, error } = await supabase
       .from('tps_submissions')
-      .select('tps_number, status, submitted_at, verified_at, updated_at')
+      .select('tps_number, status, c1_photo_path, c1_uploaded_at, submitted_at, verified_at, updated_at')
       .eq('village_id', villageId)
       .order('tps_number', { ascending: true })
       .range(0, 50);

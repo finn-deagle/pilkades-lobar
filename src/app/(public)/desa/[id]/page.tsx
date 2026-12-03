@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import {
   ArrowLeft,
   Award,
+  Camera,
   CheckCircle2,
   Clock,
   Loader2,
@@ -13,11 +14,13 @@ import {
   ShieldCheck,
   UserCheck,
 } from 'lucide-react';
+import { C1Viewer } from '@/components/shared/C1Viewer';
 import { CandidateRecapChart } from '@/components/shared/RecapChart';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Modal } from '@/components/ui/Modal';
 import { ToastBanner } from '@/components/ui/Toast';
 import { cn } from '@/lib/utils';
 import type { ScheduleStatus, TpsStatus } from '@/shared/types/api';
@@ -68,6 +71,9 @@ interface VillageRecapResponse {
     status: TpsStatus;
     submitted_at: string | null;
     verified_at: string | null;
+    has_c1_photo: boolean;
+    c1_signed_url: string | null;
+    c1_uploaded_at: string | null;
   }>;
   schedule_status: ScheduleStatus;
   last_updated_at: string | null;
@@ -82,6 +88,7 @@ export default function VillageRecapDetailPage() {
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [chartMode, setChartMode] = useState<ChartMode>('compare');
+  const [selectedTpsForC1, setSelectedTpsForC1] = useState<number | null>(null);
 
   const fetchVillageRecap = useCallback(
     async (opts?: { silent?: boolean }) => {
@@ -428,14 +435,16 @@ export default function VillageRecapDetailPage() {
               </CardContent>
             </Card>
 
-            {/* Status Pengisian per TPS (Read-Only Tanpa Info Privat) */}
+            {/* Status Pengisian per TPS & Foto Form C1 */}
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">
-                  Status Pengisian per TPS ({data.village.tps_count} TPS)
+                  Status Pengisian &amp; Bukti Form C1 per TPS ({data.village.tps_count} TPS)
                 </CardTitle>
                 <CardDescription>
-                  Status keterisian &amp; verifikasi setiap TPS di Desa {data.village.village_name}.
+                  Status keterisian TPS di Desa {data.village.village_name}. Ketuk{' '}
+                  <strong>Lihat Foto C1</strong> pada TPS yang sudah berstatus{' '}
+                  <strong>Terverifikasi (Valid)</strong> untuk melihat bukti dokumen Form C1.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -445,21 +454,44 @@ export default function VillageRecapDetailPage() {
                       key={tps.tps_number}
                       className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3"
                     >
-                      <span className="text-sm font-bold text-[#0F172A] tabular-nums">
-                        TPS {tps.tps_number}
-                      </span>
-                      <StatusBadge status={tps.status} compact />
-                      {tps.verified_at ? (
-                        <span className="text-[10px] text-[#15803D]">
-                          Valid: {formatDateWita(tps.verified_at)}
+                      <div className="space-y-1.5">
+                        <span className="block text-sm font-bold text-[#0F172A] tabular-nums">
+                          TPS {tps.tps_number}
                         </span>
-                      ) : tps.submitted_at ? (
-                        <span className="text-[10px] text-[#1D4ED8]">
-                          Masuk: {formatDateWita(tps.submitted_at)}
-                        </span>
-                      ) : (
-                        <span className="text-[10px] text-slate-400">Menunggu input</span>
-                      )}
+                        <StatusBadge status={tps.status} compact />
+                      </div>
+
+                      <div className="space-y-2">
+                        {tps.verified_at ? (
+                          <span className="block text-[10px] text-[#15803D]">
+                            Valid: {formatDateWita(tps.verified_at)}
+                          </span>
+                        ) : tps.submitted_at ? (
+                          <span className="block text-[10px] text-[#1D4ED8]">
+                            Masuk: {formatDateWita(tps.submitted_at)} (C1 tampil setelah verifikasi)
+                          </span>
+                        ) : tps.status === 'DRAFT' ? (
+                          <span className="block text-[10px] text-[#B45309]">
+                            Foto C1 tampil setelah verifikasi
+                          </span>
+                        ) : (
+                          <span className="block text-[10px] text-slate-400">Menunggu input</span>
+                        )}
+
+                        {tps.has_c1_photo && tps.c1_signed_url && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            fullWidth
+                            className="min-h-[36px] border-teal-200 bg-teal-50/50 text-[#0F766E] hover:bg-teal-100/70"
+                            onClick={() => setSelectedTpsForC1(tps.tps_number)}
+                          >
+                            <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Lihat Foto C1</span>
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -468,6 +500,45 @@ export default function VillageRecapDetailPage() {
           </>
         )}
       </main>
+
+      {/* Modal Pratinjau Foto Form C1 Publik (Read-Only Signed URL 300 detik) */}
+      {(() => {
+        const activeTps =
+          selectedTpsForC1 !== null
+            ? (data?.tps_statuses.find((item) => item.tps_number === selectedTpsForC1) ?? null)
+            : null;
+        return (
+          <Modal
+            open={activeTps !== null}
+            title={
+              activeTps && data
+                ? `Foto Bukti Form C1 — Desa ${data.village.village_name} TPS ${activeTps.tps_number}`
+                : 'Foto Bukti Form C1'
+            }
+            description={
+              activeTps
+                ? `Status: ${activeTps.status === 'TERVERIFIKASI' ? 'Terverifikasi Admin (Valid)' : 'Menunggu Verifikasi Admin'}`
+                : undefined
+            }
+            maxWidthClassName="max-w-3xl"
+            onClose={() => setSelectedTpsForC1(null)}
+            footer={
+              <Button type="button" variant="outline" onClick={() => setSelectedTpsForC1(null)}>
+                Tutup
+              </Button>
+            }
+          >
+            {activeTps && (
+              <C1Viewer
+                imageUrl={activeTps.c1_signed_url}
+                uploadedAt={activeTps.c1_uploaded_at}
+                title={`Form C1 Desa ${data?.village.village_name ?? ''} TPS ${activeTps.tps_number}`}
+                onRefreshUrl={() => void fetchVillageRecap()}
+              />
+            )}
+          </Modal>
+        );
+      })()}
     </div>
   );
 }

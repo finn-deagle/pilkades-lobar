@@ -193,6 +193,32 @@ export class C1StorageService {
     }
   }
 
+  async createSignedC1Urls(
+    paths: string[],
+    expiresInSeconds = C1_SIGNED_URL_TTL_SECONDS,
+  ): Promise<Map<string, string>> {
+    const uniquePaths = Array.from(new Set(paths.filter((p) => p.length > 0)));
+    const result = new Map<string, string>();
+    if (uniquePaths.length === 0) return result;
+
+    try {
+      const supabase = createAdminClient();
+      const { data, error } = await supabase.storage
+        .from(C1_BUCKET)
+        .createSignedUrls(uniquePaths, expiresInSeconds);
+
+      if (error || !data) return result;
+      for (const item of data) {
+        if (item.path && item.signedUrl) {
+          result.set(item.path, item.signedUrl);
+        }
+      }
+      return result;
+    } catch {
+      return result;
+    }
+  }
+
   async removeC1Image(path: string): Promise<void> {
     try {
       const supabase = createAdminClient();

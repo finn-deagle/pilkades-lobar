@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export interface ModalProps {
   open: boolean;
@@ -10,9 +11,18 @@ export interface ModalProps {
   onClose: () => void;
   children?: ReactNode;
   footer?: ReactNode;
+  maxWidthClassName?: string;
 }
 
-export function Modal({ open, title, description, onClose, children, footer }: ModalProps) {
+export function Modal({
+  open,
+  title,
+  description,
+  onClose,
+  children,
+  footer,
+  maxWidthClassName = 'max-w-md',
+}: ModalProps) {
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -31,7 +41,12 @@ export function Modal({ open, title, description, onClose, children, footer }: M
       aria-modal="true"
       aria-labelledby="modal-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl">
+      <div
+        className={cn(
+          'w-full rounded-2xl border border-slate-200 bg-white shadow-xl',
+          maxWidthClassName,
+        )}
+      >
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
           <div>
             <h3 id="modal-title" className="text-base font-bold text-[#0F172A]">

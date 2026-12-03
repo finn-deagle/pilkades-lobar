@@ -53,6 +53,7 @@
 - **2026-12-03:** Penambahan **Filter Verifikasi per Kecamatan** (`district_id`) pada API & UI `/admin` sehingga beberapa Admin dapat membagi antrean verifikasi FIFO, *Auto-Next*, dan notifikasi toast/suara berdasarkan kecamatan masing-masing (tersimpan otomatis di `localStorage`).
 - **2026-12-03:** Penyelesaian `TSK-IMP-050` (Backend Modul Recap Publik: `/api/v1/public/summary`, `/winners`, `/villages/[villageId]/recap`) berbasis SQL views `v_village_progress_summary` & `v_village_candidate_recap` dengan pemisahan ketat `verified_votes` vs `provisional_votes`, cache CDN singkat `s-maxage=5`, dan nol kebocoran path C1 atau identitas operator.
 - **2026-12-03:** Penyelesaian `TSK-IMP-051` (Frontend UI Mobile-First Modul Recap Publik: `/`, `/desa/[id]`, `RecapChart.tsx`) dengan kartu progres & daftar pemenang 77 desa, pemisahan jelas badge **Valid** vs **Sementara**, grafik Recharts kecamatan & per calon, serta status TPS per desa — **Milestone 5 & Stage 5 Selesai (18/18 Task)**.
+- **2026-12-03:** Penambahan fitur **Lihat Foto Form C1 Publik (*Read-Only*)** pada `/desa/[id]` & `/api/v1/public/villages/{id}/recap` menggunakan *batch Signed URL* 300 detik dari bucket privat `c1-evidences` khusus TPS berstatus `TERVERIFIKASI` (tanpa mengekspos path mentah atau identitas operator).
 
 ---
 

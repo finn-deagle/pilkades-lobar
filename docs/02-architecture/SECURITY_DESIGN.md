@@ -75,7 +75,7 @@ Sistem menerapkan prinsip *Least Privilege* dan *Fail-Closed* di sisi server unt
 |---|---|---|
 | **Data Publik / Pemilihan** | Nama kecamatan, nama desa, nama calon & nomor urut, agregat suara per TPS/desa | Dapat ditampilkan secara transparan pada dasbor publik |
 | **Kredensial & Identitas Operator** | Nama operator, username, password hash, PIN hash, magic token hash | Disimpan ter-hash di server; dilarang diekspos ke API publik |
-| **Bukti Dokumen Form C1** | Foto dokumen C1 TPS (`c1-evidences`) | Disimpan di *Private Storage Bucket*; hanya dapat dilihat oleh Admin (via Signed URL 300 detik) dan Operator pemilik draft |
+| **Bukti Dokumen Form C1** | Foto dokumen C1 TPS (`c1-evidences`) | Disimpan di *Private Storage Bucket* (EXIF/GPS dibersihkan oleh `sharp`); Admin dan Operator pemilik draft melihat via *Signed URL* 300 detik, dan publik di `/desa/[id]` dapat meninjau secara *read-only* via *Signed URL* 300 detik khusus setelah TPS berstatus `TERVERIFIKASI` tanpa mengekspos path mentah storage maupun identitas operator |
 | **Log Audit & Keamanan** | IP address, aktor, aksi, payload perubahan | Retensi append-only, disanitasi dari rahasia kredensial |
 
 - **Data Minimization:** Sistem secara sadar **tidak mengumpulkan NIK, nomor KK, alamat rumah, atau data pribadi pemilih** sehingga risiko kebocoran data kependudukan ditekan ke nol.
