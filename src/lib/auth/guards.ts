@@ -112,7 +112,7 @@ export async function requireAdminSession(): Promise<AdminGuardResult> {
 
 export type AuthenticatedOperator = Pick<
   OperatorRow,
-  'id' | 'full_name' | 'village_id' | 'token_version' | 'is_active'
+  'id' | 'full_name' | 'village_id' | 'tps_number' | 'token_version' | 'is_active'
 >;
 
 export type OperatorGuardResult =
@@ -144,7 +144,7 @@ export async function requireOperatorSession(options?: {
     const adminClient = createAdminClient();
     const { data: op, error: opError } = await adminClient
       .from('operators')
-      .select('id, full_name, village_id, token_version, is_active')
+      .select('id, full_name, village_id, tps_number, token_version, is_active')
       .eq('id', payload.sub)
       .maybeSingle<AuthenticatedOperator>();
 

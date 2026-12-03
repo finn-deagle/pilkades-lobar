@@ -26,3 +26,4 @@ Format dokumen ini mengacu pada standar internasional [Keep a Changelog](https:/
 
 ### Changed
 - Menaikkan batas maksimal jumlah TPS per desa dari 15 menjadi 20 TPS (`villages.tps_count` dan `tps_submissions.tps_number`) melalui migrasi SQL `20261203000002_increase_max_tps_to_20.sql`, validator Zod, UI `/admin/master`, dan seluruh dokumentasi proyek.
+- Mengubah model penugasan Operator menjadi per TPS (`village_id` + `tps_number` via migrasi `20261203000003_operator_per_tps.sql`), memperbarui sesi JWT `pilkades_op_session`, menambahkan fitur **Generate Akun TPS per Desa** (ekspor CSV) di `/admin/operators`, serta menambahkan script CLI `pnpm db:generate-operators` untuk seluruh 706 TPS.

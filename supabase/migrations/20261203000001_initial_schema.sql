@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS public.operators (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     full_name VARCHAR(150) NOT NULL,
     village_id UUID NULL REFERENCES public.villages(id) ON DELETE SET NULL,
+    tps_number SMALLINT NULL CHECK (tps_number IS NULL OR (tps_number BETWEEN 1 AND 20)),
     username VARCHAR(60) NULL,
     password_hash TEXT NULL,
     operator_code VARCHAR(30) NULL,
@@ -81,7 +82,8 @@ CREATE TABLE IF NOT EXISTS public.operators (
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     last_login_at TIMESTAMPTZ NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_operators_tps_requires_village CHECK (tps_number IS NULL OR village_id IS NOT NULL)
 );
 
 -- -----------------------------------------------------------------------------
@@ -232,6 +234,40 @@ CREATE TRIGGER trg_validate_tps_bounds
     BEFORE INSERT OR UPDATE ON public.tps_submissions
     FOR EACH ROW EXECUTE FUNCTION public.validate_tps_submission_bounds();
 
+CREATE OR REPLACE FUNCTION public.validate_operator_tps_bounds()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+DECLARE
+    v_max_tps SMALLINT;
+BEGIN
+    IF NEW.tps_number IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    SELECT v.tps_count INTO v_max_tps
+    FROM public.villages v
+    WHERE v.id = NEW.village_id;
+
+    IF v_max_tps IS NULL THEN
+        RAISE EXCEPTION 'Desa tidak ditemukan untuk penugasan operator TPS.';
+    END IF;
+
+    IF NEW.tps_number < 1 OR NEW.tps_number > v_max_tps THEN
+        RAISE EXCEPTION 'Nomor TPS operator (%) melebihi jumlah TPS resmi desa (%).', NEW.tps_number, v_max_tps;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_validate_operator_tps_bounds ON public.operators;
+CREATE TRIGGER trg_validate_operator_tps_bounds
+    BEFORE INSERT OR UPDATE ON public.operators
+    FOR EACH ROW EXECUTE FUNCTION public.validate_operator_tps_bounds();
+
 -- -----------------------------------------------------------------------------
 -- 4. INDEKS WAJIB FOREIGN KEY, UNIK PARSIAL, KOMPOSIT & GIN
 -- -----------------------------------------------------------------------------
@@ -255,6 +291,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_operators_code
     ON public.operators(operator_code) WHERE operator_code IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_operators_magic_token
     ON public.operators(magic_token_hash) WHERE magic_token_hash IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_operators_village_tps
+    ON public.operators(village_id, tps_number)
+    WHERE village_id IS NOT NULL AND tps_number IS NOT NULL;
 
 -- Indeks Operasional, FIFO Verifikasi & Audit Log
 CREATE INDEX IF NOT EXISTS idx_candidates_village_active ON public.candidates(village_id, is_active);

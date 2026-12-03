@@ -75,6 +75,7 @@ erDiagram
         uuid id PK
         varchar full_name
         uuid village_id FK
+        smallint tps_number
         varchar username UK
         text password_hash
         varchar operator_code UK
@@ -213,7 +214,8 @@ erDiagram
 |---|---|---|---|---|---|
 | `id` | `UUID` | No | `gen_random_uuid()` | **PK** | Identifier unik operator |
 | `full_name` | `VARCHAR(150)` | No | - | - | Nama operator penanggung jawab |
-| `village_id` | `UUID` | Yes | `NULL` | **FK**, Index | Jika diisi, operator dibatasi ke 1 desa; `NULL` = lintas desa |
+| `village_id` | `UUID` | Yes | `NULL` | **FK**, **UK komposit**, Index | Jika diisi, operator ditugaskan pada desa terkait; `NULL` = lintas desa |
+| `tps_number` | `SMALLINT` | Yes | `NULL` | **UK komposit**, `CHECK (1..20)` | Jika diisi bersama `village_id`, operator dikunci khusus untuk 1 nomor TPS (`1..tps_count`); `NULL` = semua TPS di desa |
 | `username` | `VARCHAR(60)` | Yes | `NULL` | **UK** | Username untuk mode `PASSWORD` |
 | `password_hash` | `TEXT` | Yes | `NULL` | - | Hash `bcrypt` password operator |
 | `operator_code` | `VARCHAR(30)` | Yes | `NULL` | **UK** | Kode pendek operator untuk mode `PIN` |

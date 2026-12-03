@@ -5,12 +5,14 @@ import { useRouter } from 'next/navigation';
 import {
   Check,
   Copy,
+  Download,
   KeyRound,
   Link2,
   LockOpen,
   Pencil,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   UserCheck,
 } from 'lucide-react';
@@ -21,6 +23,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { ToastBanner } from '@/components/ui/Toast';
+import type { GeneratedTpsCredential } from '@/modules/operators/operator-generator';
 import type { PublicOperator } from '@/modules/operators/operators.repository';
 import type { VillageRow } from '@/shared/types/database';
 import { ApiClientError, apiClient } from '@/shared/utils/api-client';
@@ -41,8 +44,22 @@ interface OperatorMutationResponse {
   };
 }
 
+interface GenerateVillageResponse {
+  village_id: string;
+  village_name: string;
+  tps_count: number;
+  created_count: number;
+  skipped_count: number;
+  credentials: GeneratedTpsCredential[];
+}
+
 function generateSixDigitPin(): string {
   return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+function escapeCsvCell(val: string | number): string {
+  const s = String(val);
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 export default function AdminOperatorsPage() {
@@ -50,6 +67,7 @@ export default function AdminOperatorsPage() {
 
   const [operators, setOperators] = useState<PublicOperator[]>([]);
   const [villages, setVillages] = useState<VillageOption[]>([]);
+  const [filterVillageId, setFilterVillageId] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
   const [isLoading, setIsLoading] = useState(true);
@@ -66,11 +84,17 @@ export default function AdminOperatorsPage() {
   const [editingOp, setEditingOp] = useState<PublicOperator | null>(null);
   const [fullName, setFullName] = useState('');
   const [villageId, setVillageId] = useState('');
+  const [tpsNumber, setTpsNumber] = useState('');
   const [operatorCode, setOperatorCode] = useState('');
   const [pin, setPin] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [generateMagicLink, setGenerateMagicLink] = useState(true);
+
+  // Modal Generate Akun TPS per Desa
+  const [showGenerateModal, setShowGenerateModal] = useState(false);
+  const [generateVillageId, setGenerateVillageId] = useState('');
+  const [generatedResult, setGeneratedResult] = useState<GenerateVillageResponse | null>(null);
 
   // Modal Rotasi Kredensial
   const [rotatingOp, setRotatingOp] = useState<PublicOperator | null>(null);
@@ -100,6 +124,9 @@ export default function AdminOperatorsPage() {
         if (!active) return;
         setOperators(ops);
         setVillages(villagesRes.villages);
+        if (villagesRes.villages.length > 0) {
+          setGenerateVillageId(villagesRes.villages[0].id);
+        }
       } catch (err) {
         if (!active) return;
         if (err instanceof ApiClientError && (err.status === 401 || err.status === 403)) {
@@ -126,23 +153,36 @@ export default function AdminOperatorsPage() {
     setOperators(ops);
   }
 
+  const selectedFormVillage = useMemo(
+    () => villages.find((v) => v.id === villageId) ?? null,
+    [villages, villageId],
+  );
+
   const filteredOperators = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return operators;
-    return operators.filter(
-      (op) =>
+    return operators.filter((op) => {
+      if (filterVillageId === '__GLOBAL__' && op.village_id !== null) return false;
+      if (filterVillageId && filterVillageId !== '__GLOBAL__' && op.village_id !== filterVillageId) {
+        return false;
+      }
+      if (!q) return true;
+      const tpsLabel = op.tps_number ? `tps ${op.tps_number}` : '';
+      return (
         op.full_name.toLowerCase().includes(q) ||
         (op.operator_code?.toLowerCase().includes(q) ?? false) ||
         (op.username?.toLowerCase().includes(q) ?? false) ||
-        (op.village_name?.toLowerCase().includes(q) ?? false),
-    );
-  }, [operators, searchQuery]);
+        (op.village_name?.toLowerCase().includes(q) ?? false) ||
+        tpsLabel.includes(q)
+      );
+    });
+  }, [operators, filterVillageId, searchQuery]);
 
   function openCreateModal() {
     setFormMode('create');
     setEditingOp(null);
     setFullName('');
-    setVillageId('');
+    setVillageId(filterVillageId && filterVillageId !== '__GLOBAL__' ? filterVillageId : '');
+    setTpsNumber('');
     setOperatorCode('');
     setPin('');
     setUsername('');
@@ -155,6 +195,7 @@ export default function AdminOperatorsPage() {
     setEditingOp(op);
     setFullName(op.full_name);
     setVillageId(op.village_id ?? '');
+    setTpsNumber(op.tps_number ? String(op.tps_number) : '');
     setOperatorCode(op.operator_code ?? '');
     setUsername(op.username ?? '');
     setPin('');
@@ -211,12 +252,15 @@ export default function AdminOperatorsPage() {
       }
     }
 
+    const parsedTps = villageId && tpsNumber ? Number.parseInt(tpsNumber, 10) : null;
+
     setIsSubmitting(true);
     try {
       if (formMode === 'create') {
         const res = await apiClient.post<OperatorMutationResponse>('/api/v1/admin/operators', {
           full_name: fullName.trim(),
           village_id: villageId || null,
+          tps_number: parsedTps,
           operator_code: operatorCode.trim() ? operatorCode.trim().toUpperCase() : null,
           pin: pin.trim() || null,
           username: username.trim() ? username.trim().toLowerCase() : null,
@@ -239,6 +283,7 @@ export default function AdminOperatorsPage() {
           {
             full_name: fullName.trim(),
             village_id: villageId || null,
+            tps_number: parsedTps,
             operator_code: operatorCode.trim() ? operatorCode.trim().toUpperCase() : null,
             username: username.trim() ? username.trim().toLowerCase() : null,
           },
@@ -260,6 +305,76 @@ export default function AdminOperatorsPage() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  async function handleGenerateVillageOperators(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!generateVillageId) return;
+
+    setIsSubmitting(true);
+    setFeedback(null);
+    try {
+      const res = await apiClient.post<GenerateVillageResponse>(
+        '/api/v1/admin/operators/generate-village',
+        { village_id: generateVillageId },
+      );
+      setShowGenerateModal(false);
+      setGeneratedResult(res);
+      await refreshOperators();
+      setFeedback({
+        variant: 'success',
+        title: 'Generate Akun TPS Selesai',
+        message: `${res.created_count} akun TPS baru dibuat untuk Desa ${res.village_name} (${res.skipped_count} TPS sudah ada).`,
+      });
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        title: 'Gagal Generate Akun TPS',
+        message: err instanceof ApiClientError ? err.message : 'Terjadi kesalahan sistem.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  function handleDownloadGeneratedCsv() {
+    if (!generatedResult || generatedResult.credentials.length === 0) return;
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const header = [
+      'Kecamatan',
+      'Desa',
+      'TPS',
+      'Nama Operator',
+      'Kode Operator',
+      'PIN',
+      'Username',
+      'Password',
+      'Link Khusus',
+    ].join(',');
+
+    const rows = generatedResult.credentials.map((c) =>
+      [
+        escapeCsvCell(c.district_name),
+        escapeCsvCell(c.village_name),
+        escapeCsvCell(c.tps_number),
+        escapeCsvCell(c.full_name),
+        escapeCsvCell(c.operator_code),
+        escapeCsvCell(c.pin),
+        escapeCsvCell(c.username),
+        escapeCsvCell(c.password),
+        escapeCsvCell(`${origin}/operator/login?token=${c.magic_token}`),
+      ].join(','),
+    );
+
+    const blob = new Blob([[header, ...rows].join('\n')], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `akun-operator-${generatedResult.village_name.toLowerCase().replace(/\s+/g, '-')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   async function handleSubmitRotate(event: FormEvent<HTMLFormElement>) {
@@ -380,17 +495,23 @@ export default function AdminOperatorsPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-xl font-bold text-[#0F172A] sm:text-2xl">
-              Manajemen Akun &amp; Akses Operator
+              Manajemen Akun &amp; Akses Operator TPS
             </h1>
             <p className="mt-1 text-sm text-[#475569]">
-              Kelola operator lapangan beserta kredensial PIN, Username/Password, dan Link Khusus
-              Ber-Token.
+              Kelola penugasan operator per TPS (1 akun per TPS) lengkap dengan PIN, Password, dan
+              Link Khusus Ber-Token.
             </p>
           </div>
-          <Button onClick={openCreateModal} className="w-full sm:w-auto">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Tambah Operator
-          </Button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button variant="outline" onClick={() => setShowGenerateModal(true)}>
+              <Sparkles className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
+              Generate Akun TPS Desa
+            </Button>
+            <Button onClick={openCreateModal}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Tambah Manual
+            </Button>
+          </div>
         </div>
 
         {feedback && (
@@ -404,28 +525,44 @@ export default function AdminOperatorsPage() {
 
         <Card>
           <CardHeader>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex items-center gap-2">
                 <UserCheck className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
                 <div>
                   <CardTitle>Daftar Operator ({filteredOperators.length})</CardTitle>
                   <CardDescription>
-                    Cabut akses kapan saja atau terbitkan ulang tautan login khusus.
+                    Filter berdasarkan desa atau cari kode/username operator TPS.
                   </CardDescription>
                 </div>
               </div>
-              <div className="relative w-full sm:w-72">
-                <Search
-                  className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  placeholder="Cari nama, kode, atau desa..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
-                />
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <select
+                  aria-label="Filter Desa Operator"
+                  value={filterVillageId}
+                  onChange={(e) => setFilterVillageId(e.target.value)}
+                  className="min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
+                >
+                  <option value="">Semua Desa ({operators.length} akun)</option>
+                  <option value="__GLOBAL__">Lintas Desa / Demo</option>
+                  {villages.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name} ({v.tps_count} TPS)
+                    </option>
+                  ))}
+                </select>
+                <div className="relative w-full sm:w-64">
+                  <Search
+                    className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    placeholder="Cari nama, TPS, kode..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
+                  />
+                </div>
               </div>
             </div>
           </CardHeader>
@@ -433,7 +570,7 @@ export default function AdminOperatorsPage() {
           <CardContent>
             {isLoading ? (
               <div className="space-y-3">
-                {Array.from({ length: 3 }).map((_, i) => (
+                {Array.from({ length: 4 }).map((_, i) => (
                   <div key={i} className="h-24 animate-pulse rounded-xl bg-slate-100" />
                 ))}
               </div>
@@ -445,6 +582,11 @@ export default function AdminOperatorsPage() {
               <div className="space-y-3">
                 {filteredOperators.map((op) => {
                   const isLocked = op.locked_until !== null;
+                  const assignmentText = op.village_name
+                    ? op.tps_number
+                      ? `Desa ${op.village_name} — TPS ${op.tps_number}`
+                      : `Desa ${op.village_name} (Semua TPS)`
+                    : 'Lintas Semua Desa';
 
                   return (
                     <div
@@ -462,10 +604,7 @@ export default function AdminOperatorsPage() {
                           </div>
 
                           <p className="text-xs text-[#475569]">
-                            Wilayah:{' '}
-                            <strong className="text-[#0F172A]">
-                              {op.village_name ? `Desa ${op.village_name}` : 'Semua Desa (Lintas Wilayah)'}
-                            </strong>
+                            Penugasan: <strong className="text-[#0F172A]">{assignmentText}</strong>
                           </p>
 
                           <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -496,11 +635,7 @@ export default function AdminOperatorsPage() {
                               Buka Kunci
                             </Button>
                           )}
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openRotateModal(op)}
-                          >
+                          <Button variant="outline" size="sm" onClick={() => openRotateModal(op)}>
                             <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                             Rotasi / Link Baru
                           </Button>
@@ -538,10 +673,10 @@ export default function AdminOperatorsPage() {
       {/* Modal Tambah / Edit Operator */}
       <Modal
         open={formMode !== null}
-        title={formMode === 'create' ? 'Tambah Operator Baru' : 'Edit Profil Operator'}
+        title={formMode === 'create' ? 'Tambah Operator TPS' : 'Edit Penugasan Operator'}
         description={
           formMode === 'create'
-            ? 'Isi kredensial sesuai mode akses yang ingin diberikan kepada operator.'
+            ? 'Tugaskan operator ke 1 TPS spesifik atau lintas TPS sesuai kebutuhan.'
             : 'Untuk mengubah PIN, Password, atau Magic Link, gunakan tombol Rotasi Kredensial.'
         }
         onClose={() => !isSubmitting && setFormMode(null)}
@@ -551,32 +686,60 @@ export default function AdminOperatorsPage() {
             label="Nama Lengkap Operator"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            placeholder="Contoh: Firman"
+            placeholder="Contoh: Operator Lingsar TPS 1"
             required
           />
 
-          <div className="space-y-1.5">
-            <label htmlFor="op-village" className="block text-sm font-medium text-[#0F172A]">
-              Batasan Wilayah Desa
-            </label>
-            <select
-              id="op-village"
-              value={villageId}
-              onChange={(e) => setVillageId(e.target.value)}
-              className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
-            >
-              <option value="">Semua Desa (Operator Lintas Wilayah)</option>
-              {villages.map((v) => (
-                <option key={v.id} value={v.id}>
-                  Kec. {v.district_name} — {v.name}
-                </option>
-              ))}
-            </select>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="op-village" className="block text-sm font-medium text-[#0F172A]">
+                Desa Tugas
+              </label>
+              <select
+                id="op-village"
+                value={villageId}
+                onChange={(e) => {
+                  setVillageId(e.target.value);
+                  setTpsNumber('');
+                }}
+                className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
+              >
+                <option value="">Semua Desa (Lintas Wilayah)</option>
+                {villages.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name} ({v.tps_count} TPS)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="op-tps" className="block text-sm font-medium text-[#0F172A]">
+                Nomor TPS
+              </label>
+              <select
+                id="op-tps"
+                value={tpsNumber}
+                disabled={!selectedFormVillage}
+                onChange={(e) => setTpsNumber(e.target.value)}
+                className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100 disabled:bg-slate-100"
+              >
+                <option value="">Semua TPS di desa ini</option>
+                {selectedFormVillage &&
+                  Array.from({ length: selectedFormVillage.tps_count }, (_, idx) => idx + 1).map(
+                    (num) => (
+                      <option key={num} value={String(num)}>
+                        TPS {num}
+                      </option>
+                    ),
+                  )}
+              </select>
+            </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
-              label="Kode Operator (untuk Mode PIN)"
+              label="Kode Operator (Mode PIN)"
               value={operatorCode}
               onChange={(e) => setOperatorCode(e.target.value.toUpperCase())}
               placeholder="OP-LINGSAR-01"
@@ -604,10 +767,10 @@ export default function AdminOperatorsPage() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
-              label="Username (untuk Mode Password)"
+              label="Username (Mode Password)"
               value={username}
               onChange={(e) => setUsername(e.target.value.toLowerCase())}
-              placeholder="firman.lingsar"
+              placeholder="tps1.lingsar"
             />
             {formMode === 'create' && (
               <Input
@@ -641,6 +804,89 @@ export default function AdminOperatorsPage() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Modal Generate Akun TPS Otomatis per Desa */}
+      <Modal
+        open={showGenerateModal}
+        title="Generate Akun Operator per TPS"
+        description="Membuat akun unik otomatis untuk seluruh TPS yang belum memiliki operator di desa terpilih."
+        onClose={() => !isSubmitting && setShowGenerateModal(false)}
+      >
+        <form onSubmit={handleGenerateVillageOperators} className="space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor="gen-village" className="block text-sm font-medium text-[#0F172A]">
+              Pilih Desa
+            </label>
+            <select
+              id="gen-village"
+              value={generateVillageId}
+              onChange={(e) => setGenerateVillageId(e.target.value)}
+              className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
+              required
+            >
+              {villages.map((v) => (
+                <option key={v.id} value={v.id}>
+                  Kec. {v.district_name} — {v.name} ({v.tps_count} TPS)
+                </option>
+              ))}
+            </select>
+          </div>
+          <p className="text-xs text-[#475569]">
+            Setiap akun baru otomatis dilengkapi Kode+PIN, Username+Password, dan Link Khusus
+            Ber-Token yang bisa langsung Anda unduh dalam format CSV.
+          </p>
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+            <Button
+              variant="outline"
+              onClick={() => setShowGenerateModal(false)}
+              disabled={isSubmitting}
+            >
+              Batal
+            </Button>
+            <Button type="submit" isLoading={isSubmitting}>
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              Generate Sekarang
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal Hasil Generate + Unduh CSV */}
+      <Modal
+        open={generatedResult !== null}
+        title={`Hasil Generate — Desa ${generatedResult?.village_name ?? ''}`}
+        description="Simpan/unduh file CSV sekarang karena PIN, Password, dan Magic Link tidak ditampilkan lagi setelah dialog ditutup."
+        onClose={() => setGeneratedResult(null)}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setGeneratedResult(null)}>
+              Tutup
+            </Button>
+            {generatedResult && generatedResult.credentials.length > 0 && (
+              <Button onClick={handleDownloadGeneratedCsv}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Unduh CSV Kredensial ({generatedResult.created_count} TPS)
+              </Button>
+            )}
+          </>
+        }
+      >
+        {generatedResult && (
+          <div className="space-y-2 text-sm text-[#475569]">
+            <p>
+              Total TPS Desa: <strong className="text-[#0F172A]">{generatedResult.tps_count}</strong>
+            </p>
+            <p>
+              Akun Baru Dibuat:{' '}
+              <strong className="text-[#15803D]">{generatedResult.created_count}</strong>
+            </p>
+            <p>
+              Sudah Ada (Dilewati):{' '}
+              <strong className="text-[#0F172A]">{generatedResult.skipped_count}</strong>
+            </p>
+          </div>
+        )}
       </Modal>
 
       {/* Modal Rotasi Kredensial */}

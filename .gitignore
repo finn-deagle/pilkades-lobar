@@ -26,6 +26,9 @@ dist/
 # Supabase Local
 supabase/.temp/
 
+# Generated operator credentials export
+exports/
+
 # Logs
 npm-debug.log*
 yarn-debug.log*

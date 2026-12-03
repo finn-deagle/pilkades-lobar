@@ -119,6 +119,7 @@ export async function loginOperator(
     operator_id: string;
     full_name: string;
     village_id: string | null;
+    tps_number: number | null;
     schedule_status: ScheduleStatus;
   }>
 > {
@@ -243,6 +244,7 @@ export async function loginOperator(
     sub: op.id,
     name: op.full_name,
     vid: op.village_id,
+    tps: op.tps_number,
     tv: op.token_version,
   });
 
@@ -264,6 +266,7 @@ export async function loginOperator(
       operator_id: op.id,
       full_name: op.full_name,
       village_id: op.village_id,
+      tps_number: op.tps_number,
       schedule_status: schedule,
     },
   };
@@ -289,6 +292,7 @@ export async function getSessionSnapshot() {
           id: operatorCheck.operator.id,
           full_name: operatorCheck.operator.full_name,
           village_id: operatorCheck.operator.village_id,
+          tps_number: operatorCheck.operator.tps_number,
         }
       : null,
     operator_auth_mode: systemCtx.operator_auth_mode,

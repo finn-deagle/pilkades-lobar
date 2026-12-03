@@ -56,6 +56,7 @@ export interface OperatorRow {
   id: string;
   full_name: string;
   village_id: string | null;
+  tps_number: number | null;
   username: string | null;
   password_hash: string | null;
   operator_code: string | null;

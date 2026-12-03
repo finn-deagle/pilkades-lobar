@@ -85,8 +85,9 @@
     "success": true,
     "data": {
       "operator_id": "uuid",
-      "full_name": "Firman",
+      "full_name": "Operator Lingsar TPS 1",
       "village_id": "uuid-or-null",
+      "tps_number": 1,
       "schedule_status": {
         "is_open": true,
         "election_date": "2026-12-10",
@@ -153,7 +154,7 @@
 
 #### 2.7 Daftar Desa & Status TPS untuk Operator
 - **Endpoint:** `GET /api/v1/operator/villages`
-- **Deskripsi:** Mengembalikan daftar desa yang boleh diakses Operator (1 desa jika `village_id` terikat, atau seluruh desa jika lintas desa) beserta calon dan daftar TPS (`1..tps_count`).
+- **Deskripsi:** Mengembalikan daftar desa dan daftar TPS yang boleh diakses Operator (1 TPS spesifik jika `village_id` & `tps_number` terikat, 1 desa jika hanya `village_id` terikat, atau seluruh desa jika lintas wilayah) beserta daftar calon.
 - **Endpoint Detail TPS:** `GET /api/v1/operator/tps?village_id={uuid}&tps_number={1..20}`
 - **Deskripsi:** Mengambil data suara saat ini, status TPS, preview C1 (signed URL sementara jika milik draft), dan status apakah form terkunci.
 - **HTTP Status Code:** `200 OK`, `401 Unauthorized`, `403 Forbidden`.
@@ -273,7 +274,8 @@
 - `POST /api/v1/admin/import/excel` — Mengimpor daftar desa dan calon awal dari format Excel (`daftar_desa`, `daftar_calon`) secara idempoten.
 
 #### 2.16 Manajemen Operator
-- `GET /api/v1/admin/operators` | `POST /api/v1/admin/operators` | `PATCH /api/v1/admin/operators/{id}` | `DELETE /api/v1/admin/operators/{id}`.
+- `GET /api/v1/admin/operators` | `POST /api/v1/admin/operators` | `PATCH /api/v1/admin/operators/{id}` | `DELETE /api/v1/admin/operators/{id}` (mendukung penugasan per TPS `village_id` + `tps_number`).
+- `POST /api/v1/admin/operators/generate-village` — Men-generate akun operator otomatis untuk setiap TPS (`1..tps_count`) di desa terpilih beserta kredensial awal (PIN, Password, dan Magic Link).
 - `POST /api/v1/admin/operators/{id}/rotate-credentials` — Mereset password, PIN, atau menerbitkan ulang token Magic Link baru (meningkatkan `token_version` untuk mencabut sesi lama).
 
 #### 2.17 Pengaturan Jadwal & Mode Akses

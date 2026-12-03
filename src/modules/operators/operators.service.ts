@@ -1,6 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { recordAuditLog } from '@/modules/audit/audit.service';
+import {
+  buildTpsOperatorCredentials,
+  type GeneratedTpsCredential,
+} from '@/modules/operators/operator-generator';
 import type {
   CreateOperatorDTO,
   RotateCredentialsDTO,
@@ -29,11 +33,31 @@ function generateMagicTokenPair(): { rawToken: string; tokenHash: string } {
 export class OperatorsService {
   constructor(private readonly repo = new OperatorsRepository()) {}
 
-  async listOperators() {
-    return this.repo.listAll();
+  async listOperators(filters?: { villageId?: string }) {
+    return this.repo.listAll(filters);
   }
 
   async createOperator(dto: CreateOperatorDTO, admin: AdminProfileRow, ip: string | null) {
+    if (dto.village_id && dto.tps_number) {
+      const village = await this.repo.findVillageInfo(dto.village_id);
+      if (!village) {
+        return {
+          ok: false as const,
+          code: 'NOT_FOUND' as const,
+          message: 'Desa yang dipilih tidak ditemukan.',
+          status: 404,
+        };
+      }
+      if (dto.tps_number > village.tps_count) {
+        return {
+          ok: false as const,
+          code: 'VALIDATION_ERROR' as const,
+          message: `Desa ${village.name} hanya memiliki ${village.tps_count} TPS resmi.`,
+          status: 400,
+        };
+      }
+    }
+
     try {
       const normalizedUsername = dto.username ? dto.username.toLowerCase() : null;
       const normalizedCode = dto.operator_code ? dto.operator_code.toUpperCase() : null;
@@ -52,6 +76,7 @@ export class OperatorsService {
       const created = await this.repo.create({
         full_name: dto.full_name,
         village_id: dto.village_id ?? null,
+        tps_number: dto.village_id ? (dto.tps_number ?? null) : null,
         username: normalizedUsername,
         password_hash: passwordHash,
         operator_code: normalizedCode,
@@ -70,6 +95,7 @@ export class OperatorsService {
         payload: {
           full_name: created.full_name,
           village_id: created.village_id,
+          tps_number: created.tps_number,
           has_password: created.has_password,
           has_pin: created.has_pin,
           has_magic_link: created.has_magic_link,
@@ -91,12 +117,82 @@ export class OperatorsService {
         return {
           ok: false as const,
           code: 'DUPLICATE_RESOURCE' as const,
-          message: 'Username atau Kode Operator sudah digunakan oleh operator lain.',
+          message: 'Username, Kode Operator, atau TPS pada desa ini sudah terdaftar.',
           status: 409,
         };
       }
       throw err;
     }
+  }
+
+  async generateForVillage(villageId: string, admin: AdminProfileRow, ip: string | null) {
+    const village = await this.repo.findVillageInfo(villageId);
+    if (!village) {
+      return {
+        ok: false as const,
+        code: 'NOT_FOUND' as const,
+        message: 'Desa tidak ditemukan.',
+        status: 404,
+      };
+    }
+
+    const [assignedTps, existingSets] = await Promise.all([
+      this.repo.listAssignedTpsNumbers(villageId),
+      this.repo.listExistingCodesAndUsernames(),
+    ]);
+    const assignedSet = new Set(assignedTps);
+
+    const rowsToInsert = [];
+    const credentials: GeneratedTpsCredential[] = [];
+    let skippedCount = 0;
+
+    for (let tps = 1; tps <= village.tps_count; tps += 1) {
+      if (assignedSet.has(tps)) {
+        skippedCount += 1;
+        continue;
+      }
+      const prepared = await buildTpsOperatorCredentials({
+        districtName: village.district_name,
+        villageId: village.id,
+        villageName: village.name,
+        tpsNumber: tps,
+        existingCodes: existingSets.codes,
+        existingUsernames: existingSets.usernames,
+        bcryptCost: 10,
+      });
+      rowsToInsert.push(prepared.row);
+      credentials.push(prepared.credential);
+    }
+
+    await this.repo.createMany(rowsToInsert);
+
+    await recordAuditLog({
+      actorType: 'ADMIN',
+      actorId: admin.id,
+      actorName: admin.full_name,
+      action: 'OPERATORS_BULK_GENERATED',
+      entityType: 'villages',
+      entityId: village.id,
+      payload: {
+        village_name: village.name,
+        tps_count: village.tps_count,
+        created_count: credentials.length,
+        skipped_count: skippedCount,
+      },
+      ipAddress: ip,
+    });
+
+    return {
+      ok: true as const,
+      data: {
+        village_id: village.id,
+        village_name: village.name,
+        tps_count: village.tps_count,
+        created_count: credentials.length,
+        skipped_count: skippedCount,
+        credentials,
+      },
+    };
   }
 
   async updateOperator(
@@ -115,11 +211,50 @@ export class OperatorsService {
       };
     }
 
+    const nextVillageId =
+      dto.village_id !== undefined ? dto.village_id : existing.village_id;
+    const nextTpsNumber =
+      dto.tps_number !== undefined
+        ? dto.tps_number
+        : dto.village_id === null
+          ? null
+          : existing.tps_number;
+
+    if (nextTpsNumber !== null && !nextVillageId) {
+      return {
+        ok: false as const,
+        code: 'VALIDATION_ERROR' as const,
+        message: 'Desa wajib dipilih apabila operator ditugaskan ke Nomor TPS.',
+        status: 400,
+      };
+    }
+
+    if (nextVillageId && nextTpsNumber !== null) {
+      const village = await this.repo.findVillageInfo(nextVillageId);
+      if (!village) {
+        return {
+          ok: false as const,
+          code: 'NOT_FOUND' as const,
+          message: 'Desa tidak ditemukan.',
+          status: 404,
+        };
+      }
+      if (nextTpsNumber > village.tps_count) {
+        return {
+          ok: false as const,
+          code: 'VALIDATION_ERROR' as const,
+          message: `Desa ${village.name} hanya memiliki ${village.tps_count} TPS resmi.`,
+          status: 400,
+        };
+      }
+    }
+
     const patch: Partial<
       Pick<
         OperatorRow,
         | 'full_name'
         | 'village_id'
+        | 'tps_number'
         | 'username'
         | 'operator_code'
         | 'token_version'
@@ -131,6 +266,9 @@ export class OperatorsService {
 
     if (dto.full_name !== undefined) patch.full_name = dto.full_name;
     if (dto.village_id !== undefined) patch.village_id = dto.village_id;
+    if (dto.tps_number !== undefined || dto.village_id === null) {
+      patch.tps_number = nextTpsNumber;
+    }
     if (dto.username !== undefined) patch.username = dto.username ? dto.username.toLowerCase() : null;
     if (dto.operator_code !== undefined) {
       patch.operator_code = dto.operator_code ? dto.operator_code.toUpperCase() : null;
@@ -168,6 +306,7 @@ export class OperatorsService {
           is_active: updated.is_active,
           unlocked: dto.unlock_account === true,
           village_id: updated.village_id,
+          tps_number: updated.tps_number,
         },
         ipAddress: ip,
       });
@@ -178,7 +317,7 @@ export class OperatorsService {
         return {
           ok: false as const,
           code: 'DUPLICATE_RESOURCE' as const,
-          message: 'Username atau Kode Operator sudah digunakan oleh operator lain.',
+          message: 'Username, Kode Operator, atau TPS pada desa ini sudah terdaftar.',
           status: 409,
         };
       }

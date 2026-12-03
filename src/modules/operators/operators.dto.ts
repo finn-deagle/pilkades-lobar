@@ -5,6 +5,13 @@ export const CreateOperatorSchema = z
   .object({
     full_name: z.string().trim().min(2, 'Nama operator minimal 2 karakter').max(150),
     village_id: uuidSchema.nullable().optional(),
+    tps_number: z
+      .number()
+      .int('Nomor TPS harus bilangan bulat')
+      .min(1, 'Nomor TPS minimal 1')
+      .max(20, 'Nomor TPS maksimal 20')
+      .nullable()
+      .optional(),
     username: z
       .string()
       .trim()
@@ -28,6 +35,10 @@ export const CreateOperatorSchema = z
   })
   .strict()
   .refine(
+    (v) => v.tps_number === null || v.tps_number === undefined || Boolean(v.village_id),
+    { message: 'Jika Nomor TPS dipilih, Desa wajib dipilih terlebih dahulu.' },
+  )
+  .refine(
     (v) => Boolean(v.username) === Boolean(v.password),
     { message: 'Username dan Password harus diisi berpasangan jika mode Password digunakan.' },
   )
@@ -42,6 +53,13 @@ export const UpdateOperatorSchema = z
   .object({
     full_name: z.string().trim().min(2, 'Nama operator minimal 2 karakter').max(150).optional(),
     village_id: uuidSchema.nullable().optional(),
+    tps_number: z
+      .number()
+      .int('Nomor TPS harus bilangan bulat')
+      .min(1, 'Nomor TPS minimal 1')
+      .max(20, 'Nomor TPS maksimal 20')
+      .nullable()
+      .optional(),
     username: z
       .string()
       .trim()
@@ -66,6 +84,7 @@ export const UpdateOperatorSchema = z
     (v) =>
       v.full_name !== undefined ||
       v.village_id !== undefined ||
+      v.tps_number !== undefined ||
       v.username !== undefined ||
       v.operator_code !== undefined ||
       v.is_active !== undefined ||
@@ -93,3 +112,11 @@ export const RotateCredentialsSchema = z
   );
 
 export type RotateCredentialsDTO = z.infer<typeof RotateCredentialsSchema>;
+
+export const GenerateVillageOperatorsSchema = z
+  .object({
+    village_id: uuidSchema,
+  })
+  .strict();
+
+export type GenerateVillageOperatorsDTO = z.infer<typeof GenerateVillageOperatorsSchema>;

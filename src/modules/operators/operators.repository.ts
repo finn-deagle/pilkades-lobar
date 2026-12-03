@@ -6,6 +6,7 @@ export interface PublicOperator {
   full_name: string;
   village_id: string | null;
   village_name: string | null;
+  tps_number: number | null;
   username: string | null;
   operator_code: string | null;
   has_password: boolean;
@@ -30,6 +31,7 @@ export function toPublicOperator(row: OperatorWithVillage): PublicOperator {
     full_name: row.full_name,
     village_id: row.village_id,
     village_name: row.villages?.name ?? null,
+    tps_number: row.tps_number,
     username: row.username,
     operator_code: row.operator_code,
     has_password: Boolean(row.password_hash),
@@ -46,13 +48,20 @@ export function toPublicOperator(row: OperatorWithVillage): PublicOperator {
 }
 
 export class OperatorsRepository {
-  async listAll(): Promise<PublicOperator[]> {
+  async listAll(filters?: { villageId?: string }): Promise<PublicOperator[]> {
     const supabase = createAdminClient();
-    const { data, error } = await supabase
+    let query = supabase
       .from('operators')
       .select('*, villages(name)')
+      .order('village_id', { ascending: true, nullsFirst: true })
+      .order('tps_number', { ascending: true, nullsFirst: true })
       .order('created_at', { ascending: false });
 
+    if (filters?.villageId) {
+      query = query.eq('village_id', filters.villageId);
+    }
+
+    const { data, error } = await query;
     if (error) throw error;
     return ((data as OperatorWithVillage[]) ?? []).map(toPublicOperator);
   }
@@ -69,9 +78,68 @@ export class OperatorsRepository {
     return data;
   }
 
+  async findVillageInfo(villageId: string): Promise<{
+    id: string;
+    name: string;
+    tps_count: number;
+    district_name: string;
+  } | null> {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase
+      .from('villages')
+      .select('id, name, tps_count, districts!inner(name)')
+      .eq('id', villageId)
+      .maybeSingle<{
+        id: string;
+        name: string;
+        tps_count: number;
+        districts: { name: string };
+      }>();
+
+    if (error) throw error;
+    if (!data) return null;
+
+    return {
+      id: data.id,
+      name: data.name,
+      tps_count: data.tps_count,
+      district_name: data.districts.name,
+    };
+  }
+
+  async listAssignedTpsNumbers(villageId: string): Promise<number[]> {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase
+      .from('operators')
+      .select('tps_number')
+      .eq('village_id', villageId)
+      .not('tps_number', 'is', null);
+
+    if (error) throw error;
+    return ((data as Array<{ tps_number: number }>) ?? []).map((r) => r.tps_number);
+  }
+
+  async listExistingCodesAndUsernames(): Promise<{
+    codes: Set<string>;
+    usernames: Set<string>;
+  }> {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase.from('operators').select('operator_code, username');
+    if (error) throw error;
+
+    const codes = new Set<string>();
+    const usernames = new Set<string>();
+    for (const row of (data as Array<{ operator_code: string | null; username: string | null }>) ?? []) {
+      if (row.operator_code) codes.add(row.operator_code.toUpperCase());
+      if (row.username) usernames.add(row.username.toLowerCase());
+    }
+    return { codes, usernames };
+  }
+
   async create(input: {
     full_name: string;
     village_id: string | null;
+    tps_number: number | null;
     username: string | null;
     password_hash: string | null;
     operator_code: string | null;
@@ -90,6 +158,25 @@ export class OperatorsRepository {
     return toPublicOperator(data);
   }
 
+  async createMany(
+    rows: Array<{
+      full_name: string;
+      village_id: string;
+      tps_number: number;
+      username: string;
+      password_hash: string;
+      operator_code: string;
+      pin_hash: string;
+      magic_token_hash: string;
+      is_active: boolean;
+    }>,
+  ): Promise<void> {
+    if (rows.length === 0) return;
+    const supabase = createAdminClient();
+    const { error } = await supabase.from('operators').insert(rows);
+    if (error) throw error;
+  }
+
   async update(
     id: string,
     patch: Partial<
@@ -97,6 +184,7 @@ export class OperatorsRepository {
         OperatorRow,
         | 'full_name'
         | 'village_id'
+        | 'tps_number'
         | 'username'
         | 'password_hash'
         | 'operator_code'

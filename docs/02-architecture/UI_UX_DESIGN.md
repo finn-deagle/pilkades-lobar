@@ -121,7 +121,7 @@ flowchart LR
 
 ### 4.3 Layar 3: Pemilih Desa & Grid Status TPS (`/operator`) — Mobile (375px)
 - **Target Pengguna:** Operator Lapangan
-- **Tujuan Layar:** Memilih Desa dan TPS (`1..tps_count`) tanpa risiko salah ketik atau memilih TPS yang sudah terkunci.
+- **Tujuan Layar:** Jika Operator terikat ke 1 TPS spesifik (`village_id` + `tps_number`), layar otomatis mengarah ke Desa & TPS tugasnya (atau hanya menampilkan TPS tersebut) tanpa risiko salah pilih TPS. Jika lintas TPS, Operator memilih Desa dan TPS (`1..tps_count`).
 
 ```text
 +---------------------------------------+

@@ -8,6 +8,7 @@ export interface OperatorSessionPayload {
   sub: string;
   name: string;
   vid: string | null;
+  tps: number | null;
   tv: number;
 }
 
@@ -23,6 +24,7 @@ export async function signOperatorSession(payload: OperatorSessionPayload): Prom
   return new SignJWT({
     name: payload.name,
     vid: payload.vid,
+    tps: payload.tps,
     tv: payload.tv,
   })
     .setProtectedHeader({ alg: 'HS256' })
@@ -47,10 +49,12 @@ export async function verifyOperatorSessionToken(
       return null;
     }
     const vid = typeof payload.vid === 'string' ? payload.vid : null;
+    const tps = typeof payload.tps === 'number' ? payload.tps : null;
     return {
       sub: payload.sub,
       name: payload.name,
       vid,
+      tps,
       tv: payload.tv,
     };
   } catch {

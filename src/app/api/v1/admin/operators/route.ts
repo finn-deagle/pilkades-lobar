@@ -4,13 +4,21 @@ import { CreateOperatorSchema } from '@/modules/operators/operators.dto';
 import { OperatorsService } from '@/modules/operators/operators.service';
 import { jsonError, jsonSuccess } from '@/shared/utils/response';
 
-export async function GET() {
+import { uuidSchema } from '@/shared/utils/validators';
+
+export async function GET(request: Request) {
   try {
     const auth = await requireAdminSession();
     if (!auth.ok) return auth.response;
 
+    const { searchParams } = new URL(request.url);
+    const villageId = searchParams.get('village_id')?.trim();
+    if (villageId && !uuidSchema.safeParse(villageId).success) {
+      return jsonError('VALIDATION_ERROR', 'Format village_id tidak valid.', 400);
+    }
+
     const service = new OperatorsService();
-    const data = await service.listOperators();
+    const data = await service.listOperators({ villageId: villageId || undefined });
     return jsonSuccess(data, 'Daftar operator berhasil diambil.');
   } catch {
     return jsonError('INTERNAL_ERROR', 'Gagal memuat daftar operator.', 500);

@@ -45,12 +45,13 @@
 - **2026-12-03:** Penyelesaian `TSK-IMP-022` (Backend API CRUD `/api/v1/admin/operators` + `/rotate-credentials` dengan sanitasi hash, bcrypt cost 12, SHA-256 magic token, dan pencabutan sesi `token_version`).
 - **2026-12-03:** Penyelesaian `TSK-IMP-023` (Halaman `/admin/operators` untuk CRUD operator, rotasi PIN/Password/Magic Link, salin tautan sekali tampil, buka kunci, dan nonaktifkan akun) — **Milestone 3 Selesai**.
 - **2026-12-03:** Pembaruan batas maksimal jumlah TPS per desa dari 15 menjadi **20 TPS** pada migrasi DB (`20261203000002_increase_max_tps_to_20.sql`), validasi Zod, UI `/admin/master`, dan seluruh dokumen spesifikasi.
+- **2026-12-03:** Koreksi model penugasan Operator menjadi **per TPS** (`village_id` + `tps_number`, 706 TPS di 77 desa), pembaruan sesi & UI `/admin/operators`, endpoint `/api/v1/admin/operators/generate-village` (ekspor CSV), serta script massal `pnpm db:generate-operators`.
 
 ---
 
 ## 5. CATATAN KEPUTUSAN & KESEPAKATAN
 - **Model Akses Operator Fleksibel (Configurable Auth Mode):** Sistem mendukung 3 mode akses operator yang dapat dipilih/diaktifkan oleh Admin di Pengaturan Sistem tanpa konflik: (1) Username & Password, (2) Kode Akses / PIN Operator, dan (3) Link Khusus Ber-Token (Magic URL), disatukan melalui sesi cookie `pilkades_op_session` terverifikasi di server.
-- **Peran Pengguna:** 2 Peran utama (Admin dan Operator lapangan per Desa/TPS), ditambah akses baca publik untuk halaman rekapitulasi.
+- **Peran Pengguna:** 2 Peran utama (Admin dan Operator lapangan per TPS pada tiap desa, ditambah dukungan akun lintas wilayah untuk kebutuhan demo/supervisi), serta akses baca publik untuk halaman rekapitulasi.
 - **Struktur TPS per Desa:** Maksimal 20 TPS per desa; setiap desa memiliki konfigurasi jumlah TPS masing-masing (1–20) dan kunci unik `(village_id, tps_number)` untuk menjamin nol duplikasi.
 - **Transparansi Status Rekap Publik:** Halaman rekap memisahkan tegas **Data Sementara (Belum Terverifikasi)** dan **Data Valid (Terverifikasi Admin)**.
 - **Paket Inti Monitoring & Notifikasi Verifikasi Admin:** Verification Inbox (FIFO + badge counter + *Auto-Next*), pembaruan live (Supabase Realtime + smart polling fallback 15s + toast & suara opsional), serta Papan Monitoring Matriks 77 Desa dengan 4 filter cepat dan kotak mini TPS.
