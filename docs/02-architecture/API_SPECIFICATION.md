@@ -179,8 +179,8 @@
 #### 2.9 Unggah Foto Bukti Form C1
 - **Endpoint:** `POST /api/v1/operator/tps/c1-upload`
 - **Content-Type:** `multipart/form-data` (`village_id`, `tps_number`, `file`: JPEG/PNG/WebP $\le 5\text{ MB}$).
-- **Deskripsi:** Memvalidasi magic bytes, menyimpan file dengan nama UUID ke private bucket `c1-evidences`, dan mengaitkannya ke `tps_submissions.c1_photo_path` (membuat record `DRAFT` jika belum ada).
-- **HTTP Status Code:** `200 OK`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden` (`SCHEDULE_LOCKED`), `409 Conflict` (`TPS_ALREADY_SUBMITTED`).
+- **Deskripsi:** Memvalidasi *rate limit* (maks 10x/10 menit per operator), memeriksa *magic bytes*, memvalidasi resolusi aman ($\le 6000\times 6000$ px), melakukan *re-encoding* bersih via `sharp` (menghapus EXIF/GPS & payload *polyglot*), menyimpan file dengan nama UUID ke private bucket `c1-evidences`, dan mengaitkannya ke `tps_submissions.c1_photo_path` (membuat record `DRAFT` jika belum ada).
+- **HTTP Status Code:** `200 OK`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden` (`SCHEDULE_LOCKED`), `409 Conflict` (`TPS_ALREADY_SUBMITTED`), `429 Too Many Requests` (`RATE_LIMITED`).
 
 #### 2.10 Submit Final & Kunci Data TPS
 - **Endpoint:** `POST /api/v1/operator/tps/submit`

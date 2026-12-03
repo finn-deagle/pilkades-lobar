@@ -80,10 +80,12 @@ Sistem menerapkan prinsip *Least Privilege* dan *Fail-Closed* di sisi server unt
 
 - **Data Minimization:** Sistem secara sadar **tidak mengumpulkan NIK, nomor KK, alamat rumah, atau data pribadi pemilih** sehingga risiko kebocoran data kependudukan ditekan ke nol.
 
-### 3.2 Keamanan Unggah File Foto Form C1 (Anti-Webshell / CWE-434)
+### 3.2 Keamanan Unggah File Foto Form C1 (Anti-Webshell / Polyglot / CWE-434)
 1. **Dilarang Simpan di Lokal/Folder `public/`:** Seluruh foto diunggah ke Supabase Storage *Private Bucket* (`c1-evidences`).
 2. **Validasi Biner (*Magic Bytes*) di Server:** Server wajib memeriksa *header byte* biner aktual file (hanya `FF D8 FF` untuk JPEG, `89 50 4E 47` untuk PNG, `52 49 46 46 ... 57 45 42 50` untuk WebP) serta membatasi ukuran maksimal `5 MB`. File berekstensi/konten `.php`, `.html`, `.svg`, `.js`, atau eksekutabel langsung ditolak dengan HTTP `400`.
-3. **Penamaan File Terisolasi:** Nama file asli dari HP pengguna dibuang dan diganti dengan pola deterministik `{village_id}/tps-{tps_number}/{uuid}.{ext}` agar tidak memicu *path traversal* (`../`).
+3. **Server-Side Image Re-encoding & Anti-Image-Bomb (`sharp`):** Server memvalidasi dimensi piksel maksimal (`6000×6000` px / `36 MP` via `limitInputPixels`) lalu melakukan *decode* dan *re-encode* ulang gambar (auto-orient + resize maks `2048px`), sehingga seluruh metadata EXIF/GPS dan potensi *polyglot payload* hancur sebelum file masuk ke *Private Bucket*.
+4. **Rate Limiting Unggah:** Maksimal `10` kali unggah per `10` menit per operator (`429 RATE_LIMITED`) berbasis hitungan `audit_logs` untuk mencegah *storage flooding*.
+5. **Penamaan File Terisolasi:** Nama file asli dari HP pengguna dibuang dan diganti dengan pola deterministik `{village_id}/tps-{tps_number}/{uuid}.{ext}` agar tidak memicu *path traversal* (`../`).
 
 ---
 

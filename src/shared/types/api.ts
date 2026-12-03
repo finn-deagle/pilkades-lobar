@@ -8,6 +8,7 @@ export type ApiErrorCode =
   | 'TPS_ALREADY_SUBMITTED'
   | 'DUPLICATE_RESOURCE'
   | 'ACCOUNT_LOCKED'
+  | 'RATE_LIMITED'
   | 'NOT_FOUND'
   | 'CONFLICT'
   | 'INTERNAL_ERROR';

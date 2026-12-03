@@ -28,9 +28,9 @@
 ---
 
 ## 3. PROGRES MODUL & TASK AKTIF (WORK IN PROGRESS)
-- **Modul Aktif:** Milestone 3 — Selesai (4/4 Task)
-- **Task Aktif:** `TSK-IMP-023` (Modul Operators — Frontend UI) — Selesai, menunggu commit User
-- **Estimasi / Status Progres:** 12 / 18 Task selesai (~67% total rencana)
+- **Modul Aktif:** Milestone 4 — Inti Lapangan (1/4 Task)
+- **Task Aktif:** `TSK-IMP-030` (Modul Tally Operator — Backend API) — Selesai, menunggu commit User
+- **Estimasi / Status Progres:** 13 / 18 Task selesai (~72% total rencana)
 
 ---
 
@@ -46,6 +46,7 @@
 - **2026-12-03:** Penyelesaian `TSK-IMP-023` (Halaman `/admin/operators` untuk CRUD operator, rotasi PIN/Password/Magic Link, salin tautan sekali tampil, buka kunci, dan nonaktifkan akun) — **Milestone 3 Selesai**.
 - **2026-12-03:** Pembaruan batas maksimal jumlah TPS per desa dari 15 menjadi **20 TPS** pada migrasi DB (`20261203000002_increase_max_tps_to_20.sql`), validasi Zod, UI `/admin/master`, dan seluruh dokumen spesifikasi.
 - **2026-12-03:** Koreksi model penugasan Operator menjadi **per TPS** (`village_id` + `tps_number`, 706 TPS di 77 desa), pembaruan sesi & UI `/admin/operators`, endpoint `/api/v1/admin/operators/generate-village` (ekspor CSV), serta script massal `pnpm db:generate-operators`.
+- **2026-12-03:** Penyelesaian `TSK-IMP-030` (Backend Modul Tally Operator: `/api/v1/operator/villages`, `/tps`, `/tps/draft`, `/tps/c1-upload`, `/tps/submit`) dengan pembatasan akses per desa/TPS operator, validasi *magic bytes* + *re-encoding* `sharp` (anti-*polyglot*/EXIF/*image bomb*) ke bucket privat `c1-evidences`, *rate limit* unggah 10x/10 menit, anti-duplikasi `(village_id, tps_number)`, penguncian jadwal WITA, serta penguncian permanen pasca *Submit Final*.
 
 ---
 
@@ -65,5 +66,5 @@
 ---
 
 ## 7. LANGKAH BERIKUTNYA (NEXT STEPS)
-1. User melakukan commit `TSK-IMP-023` di GitHub Desktop.
-2. Memulai **Milestone 4** dengan **`TSK-IMP-030`** (*Modul Tally Operator — Backend API*: input suara *live draft*, unggah C1 *magic bytes* ke bucket privat, dan submit final terkunci).
+1. User melakukan commit `TSK-IMP-030` di GitHub Desktop.
+2. Melanjutkan **Milestone 4** dengan **`TSK-IMP-031`** (*Modul Tally Operator — Frontend UI Mobile-First*: pemilih TPS, input suara live, kompresi & unggah foto Form C1, dan penguncian TPS setelah submit final).

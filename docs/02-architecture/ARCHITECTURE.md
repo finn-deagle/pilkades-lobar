@@ -107,10 +107,10 @@ flowchart LR
   - `TERVERIFIKASI`: hanya dapat dicapai oleh Admin setelah pemeriksaan atau koreksi terhadap bukti C1.
 - **Konsekuensi / Trade-offs:** Nol risiko baris duplikat pada TPS yang sama; apabila Operator terlanjur *submit final* dengan angka keliru, perbaikan dilakukan melalui mekanisme koreksi Admin (`PATCH /api/v1/admin/verifications/{id}/correct`) yang tercatat di `audit_logs`.
 
-### 3.5 ADR-004: Penyimpanan Foto Form C1 Aman (Private Bucket, Kompresi Klien, Magic Bytes)
+### 3.5 ADR-004: Penyimpanan Foto Form C1 Aman (Private Bucket, Kompresi Klien, Magic Bytes & Server Re-encoding)
 - **Status:** Disetujui
-- **Konteks:** Foto Form C1 dari kamera ponsel berpotensi berukuran 4–10 MB dan rawan penyalahgunaan upload (*arbitrary file upload / webshell*) jika tidak divalidasi.
-- **Keputusan:** Di sisi klien (*browser HP*), gambar dikompresi otomatis (lebar maks `1600px`, target `< 1 MB`). Di sisi server (`/api/v1/operator/tps/c1-upload`), berkas divalidasi ukuran ($\le 5\text{ MB}$) dan *Magic Bytes* biner (hanya `JPEG`, `PNG`, `WebP`), diberi nama UUID acak, lalu disimpan ke *Supabase Storage Private Bucket* `c1-evidences`. Admin melihat foto melalui *Signed URL* berdurasi 300 detik.
+- **Konteks:** Foto Form C1 dari kamera ponsel berpotensi berukuran 4–10 MB dan rawan penyalahgunaan upload (*arbitrary file upload / webshell / polyglot / image bomb / kebocoran EXIF GPS*) jika tidak divalidasi dan disanitasi ulang.
+- **Keputusan:** Di sisi klien (*browser HP*), gambar dikompresi otomatis via `<canvas>` (lebar maks `1600px`, target `< 1 MB`). Di sisi server (`/api/v1/operator/tps/c1-upload`), berkas divalidasi ukuran ($\le 5\text{ MB}$), *Magic Bytes* biner (hanya `JPEG`, `PNG`, `WebP`), batas dimensi piksel aman (`limitInputPixels` maks `6000×6000` px), lalu **di-decode dan di-encode ulang dengan `sharp`** (auto-orient + strip seluruh EXIF/GPS & payload *polyglot*), diberi nama UUID acak, dibatasi *rate limit* 10x/10 menit per operator, dan disimpan ke *Supabase Storage Private Bucket* `c1-evidences`. Admin melihat foto melalui *Signed URL* berdurasi 300 detik.
 - **Konsekuensi / Trade-offs:** Folder `public/` bebas dari berkas unggahan pengguna dan waktu unggah di jaringan seluler lambat jauh lebih singkat; namun halaman verifikasi Admin memerlukan pemanggilan server untuk memperoleh *Signed URL* aktif.
 
 ### 3.6 ADR-005: Penguncian Jadwal Pelaksanaan Berbasis Zona Waktu WITA
