@@ -85,21 +85,51 @@ function mapVillageInfo(village: VillageJoin | RawVillageWithDistrict | null): V
 }
 
 export class VerificationRepository {
-  async countSubmissionsByStatus(): Promise<VerificationCountsMeta> {
+  async listVillageIdsByDistrictId(districtId: string): Promise<string[]> {
     const supabase = createAdminClient();
+    const { data, error } = await supabase
+      .from('villages')
+      .select('id')
+      .eq('district_id', districtId)
+      .range(0, 499);
+
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as Array<{ id: string }>).map((row) => row.id);
+  }
+
+  async countSubmissionsByStatus(villageIds?: string[]): Promise<VerificationCountsMeta> {
+    if (villageIds !== undefined && villageIds.length === 0) {
+      return {
+        pending_count: 0,
+        draft_count: 0,
+        verified_count: 0,
+      };
+    }
+
+    const supabase = createAdminClient();
+    let pendingQuery = supabase
+      .from('tps_submissions')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'MENUNGGU_VERIFIKASI');
+    let draftQuery = supabase
+      .from('tps_submissions')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'DRAFT');
+    let verifiedQuery = supabase
+      .from('tps_submissions')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'TERVERIFIKASI');
+
+    if (villageIds !== undefined) {
+      pendingQuery = pendingQuery.in('village_id', villageIds);
+      draftQuery = draftQuery.in('village_id', villageIds);
+      verifiedQuery = verifiedQuery.in('village_id', villageIds);
+    }
+
     const [pendingRes, draftRes, verifiedRes] = await Promise.all([
-      supabase
-        .from('tps_submissions')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'MENUNGGU_VERIFIKASI'),
-      supabase
-        .from('tps_submissions')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'DRAFT'),
-      supabase
-        .from('tps_submissions')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'TERVERIFIKASI'),
+      pendingQuery,
+      draftQuery,
+      verifiedQuery,
     ]);
 
     if (pendingRes.error) throw new Error(pendingRes.error.message);
@@ -117,9 +147,14 @@ export class VerificationRepository {
     status: VerificationStatusFilter;
     sort: VerificationSortOption;
     villageId?: string;
+    villageIds?: string[];
     page: number;
     limit: number;
   }): Promise<{ items: SubmissionWithVillage[]; total: number }> {
+    if (params.villageIds !== undefined && params.villageIds.length === 0) {
+      return { items: [], total: 0 };
+    }
+
     const supabase = createAdminClient();
     let query = supabase
       .from('tps_submissions')
@@ -133,6 +168,8 @@ export class VerificationRepository {
 
     if (params.villageId) {
       query = query.eq('village_id', params.villageId);
+    } else if (params.villageIds !== undefined) {
+      query = query.in('village_id', params.villageIds);
     }
 
     if (params.sort === 'oldest_first') {
@@ -180,7 +217,14 @@ export class VerificationRepository {
     return (data ?? []) as TpsVoteEntryRow[];
   }
 
-  async findNextPendingSubmissionId(excludeSubmissionId?: string): Promise<string | null> {
+  async findNextPendingSubmissionId(
+    excludeSubmissionId?: string,
+    villageIds?: string[],
+  ): Promise<string | null> {
+    if (villageIds !== undefined && villageIds.length === 0) {
+      return null;
+    }
+
     const supabase = createAdminClient();
     let query = supabase
       .from('tps_submissions')
@@ -189,6 +233,10 @@ export class VerificationRepository {
 
     if (excludeSubmissionId) {
       query = query.neq('id', excludeSubmissionId);
+    }
+
+    if (villageIds !== undefined) {
+      query = query.in('village_id', villageIds);
     }
 
     const { data, error } = await query

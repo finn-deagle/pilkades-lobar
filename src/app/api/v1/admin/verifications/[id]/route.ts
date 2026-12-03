@@ -4,7 +4,7 @@ import { jsonError, jsonSuccess } from '@/shared/utils/response';
 import { uuidSchema } from '@/shared/utils/validators';
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
   try {
@@ -16,8 +16,14 @@ export async function GET(
       return jsonError('VALIDATION_ERROR', 'ID pengajuan TPS tidak valid.', 400);
     }
 
+    const { searchParams } = new URL(request.url);
+    const districtId = searchParams.get('district_id')?.trim() || undefined;
+    if (districtId && !uuidSchema.safeParse(districtId).success) {
+      return jsonError('VALIDATION_ERROR', 'Format district_id tidak valid.', 400);
+    }
+
     const service = new VerificationService();
-    const result = await service.getSubmissionDetail(id);
+    const result = await service.getSubmissionDetail(id, districtId);
     if (!result.ok) {
       return jsonError(result.code, result.message, result.status);
     }

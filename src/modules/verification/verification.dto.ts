@@ -13,6 +13,7 @@ export const ListVerificationsQuerySchema = z
   .object({
     status: VerificationStatusFilterSchema,
     sort: VerificationSortSchema,
+    district_id: uuidSchema.optional(),
     village_id: uuidSchema.optional(),
     page: z.coerce
       .number()
@@ -36,6 +37,7 @@ export const ApproveSubmissionSchema = z
       .max(500, 'Catatan Admin maksimal 500 karakter')
       .optional()
       .nullable(),
+    district_id: uuidSchema.optional().nullable(),
   })
   .strict();
 
@@ -60,6 +62,7 @@ export const CorrectSubmissionSchema = z
       .optional()
       .nullable(),
     approve_immediately: z.boolean().default(false),
+    district_id: uuidSchema.optional().nullable(),
   })
   .strict()
   .refine(

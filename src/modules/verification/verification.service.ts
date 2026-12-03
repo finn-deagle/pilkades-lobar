@@ -32,16 +32,30 @@ export class VerificationService {
     private readonly storage = new C1StorageService(),
   ) {}
 
+  private async resolveDistrictVillageIds(
+    districtId?: string | null,
+  ): Promise<string[] | undefined> {
+    if (!districtId) return undefined;
+    return this.repo.listVillageIdsByDistrictId(districtId);
+  }
+
   async listVerifications(query: ListVerificationsQueryDTO) {
-    const [{ items, total }, meta] = await Promise.all([
+    const districtVillageIds = await this.resolveDistrictVillageIds(query.district_id);
+
+    const [{ items, total }, meta, globalMeta, districts] = await Promise.all([
       this.repo.listSubmissions({
         status: query.status,
         sort: query.sort,
         villageId: query.village_id,
+        villageIds: districtVillageIds,
         page: query.page,
         limit: query.limit,
       }),
-      this.repo.countSubmissionsByStatus(),
+      this.repo.countSubmissionsByStatus(districtVillageIds),
+      districtVillageIds !== undefined
+        ? this.repo.countSubmissionsByStatus()
+        : Promise.resolve(null),
+      this.repo.listDistricts(),
     ]);
 
     const submissionIds = items.map((item) => item.submission.id);
@@ -84,10 +98,15 @@ export class VerificationService {
         total_pages: Math.max(1, Math.ceil(total / query.limit)),
       },
       meta,
+      global_meta: globalMeta ?? meta,
+      districts,
     };
   }
 
-  async getSubmissionDetail(submissionId: string): Promise<ServiceResult<unknown>> {
+  async getSubmissionDetail(
+    submissionId: string,
+    districtId?: string,
+  ): Promise<ServiceResult<unknown>> {
     const found = await this.repo.findSubmissionDetailById(submissionId);
     if (!found) {
       return {
@@ -98,19 +117,31 @@ export class VerificationService {
       };
     }
 
+    const districtVillageIds = await this.resolveDistrictVillageIds(districtId);
     const { submission, village } = found;
-    const [candidates, voteEntries, auditLogs, verifiedByName, nextSubmissionId, meta, c1SignedUrl] =
-      await Promise.all([
-        this.repo.listCandidatesByVillageId(submission.village_id),
-        this.repo.listVoteEntriesBySubmissionIds([submission.id]),
-        this.repo.listAuditLogsBySubmissionId(submission.id),
-        submission.verified_by ? this.repo.findAdminNameById(submission.verified_by) : Promise.resolve(null),
-        this.repo.findNextPendingSubmissionId(submission.id),
-        this.repo.countSubmissionsByStatus(),
-        submission.c1_photo_path
-          ? this.storage.createSignedC1Url(submission.c1_photo_path)
-          : Promise.resolve(null),
-      ]);
+    const [
+      candidates,
+      voteEntries,
+      auditLogs,
+      verifiedByName,
+      nextSubmissionId,
+      meta,
+      globalMeta,
+      c1SignedUrl,
+    ] = await Promise.all([
+      this.repo.listCandidatesByVillageId(submission.village_id),
+      this.repo.listVoteEntriesBySubmissionIds([submission.id]),
+      this.repo.listAuditLogsBySubmissionId(submission.id),
+      submission.verified_by ? this.repo.findAdminNameById(submission.verified_by) : Promise.resolve(null),
+      this.repo.findNextPendingSubmissionId(submission.id, districtVillageIds),
+      this.repo.countSubmissionsByStatus(districtVillageIds),
+      districtVillageIds !== undefined
+        ? this.repo.countSubmissionsByStatus()
+        : Promise.resolve(null),
+      submission.c1_photo_path
+        ? this.storage.createSignedC1Url(submission.c1_photo_path)
+        : Promise.resolve(null),
+    ]);
 
     const votesByCandidateId = new Map(voteEntries.map((e) => [e.candidate_id, e.votes]));
     const visibleCandidates = candidates.filter(
@@ -159,6 +190,7 @@ export class VerificationService {
         audit_logs: auditLogs,
         next_submission_id: nextSubmissionId,
         meta,
+        global_meta: globalMeta ?? meta,
       },
     };
   }
@@ -226,9 +258,13 @@ export class VerificationService {
       };
     }
 
-    const [nextSubmissionId, meta] = await Promise.all([
-      this.repo.findNextPendingSubmissionId(updated.id),
-      this.repo.countSubmissionsByStatus(),
+    const districtVillageIds = await this.resolveDistrictVillageIds(dto.district_id);
+    const [nextSubmissionId, meta, globalMeta] = await Promise.all([
+      this.repo.findNextPendingSubmissionId(updated.id, districtVillageIds),
+      this.repo.countSubmissionsByStatus(districtVillageIds),
+      districtVillageIds !== undefined
+        ? this.repo.countSubmissionsByStatus()
+        : Promise.resolve(null),
     ]);
 
     await recordAuditLog({
@@ -259,6 +295,7 @@ export class VerificationService {
         admin_notes: updated.admin_notes,
         next_submission_id: nextSubmissionId,
         meta,
+        global_meta: globalMeta ?? meta,
       },
     };
   }
@@ -408,10 +445,14 @@ export class VerificationService {
       await this.storage.removeC1Image(previousPhotoPath);
     }
 
-    const [latestEntries, nextSubmissionId, meta, c1SignedUrl] = await Promise.all([
+    const districtVillageIds = await this.resolveDistrictVillageIds(dto.district_id);
+    const [latestEntries, nextSubmissionId, meta, globalMeta, c1SignedUrl] = await Promise.all([
       this.repo.listVoteEntriesBySubmissionIds([updated.id]),
-      this.repo.findNextPendingSubmissionId(updated.id),
-      this.repo.countSubmissionsByStatus(),
+      this.repo.findNextPendingSubmissionId(updated.id, districtVillageIds),
+      this.repo.countSubmissionsByStatus(districtVillageIds),
+      districtVillageIds !== undefined
+        ? this.repo.countSubmissionsByStatus()
+        : Promise.resolve(null),
       updated.c1_photo_path
         ? this.storage.createSignedC1Url(updated.c1_photo_path)
         : Promise.resolve(null),
@@ -463,6 +504,7 @@ export class VerificationService {
         total_votes: totalVotes,
         next_submission_id: nextSubmissionId,
         meta,
+        global_meta: globalMeta ?? meta,
       },
     };
   }

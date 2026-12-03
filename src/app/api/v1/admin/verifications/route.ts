@@ -12,6 +12,7 @@ export async function GET(request: Request) {
     const parsed = ListVerificationsQuerySchema.safeParse({
       status: searchParams.get('status') ?? undefined,
       sort: searchParams.get('sort') ?? undefined,
+      district_id: searchParams.get('district_id')?.trim() || undefined,
       village_id: searchParams.get('village_id')?.trim() || undefined,
       page: searchParams.get('page') ?? undefined,
       limit: searchParams.get('limit') ?? undefined,

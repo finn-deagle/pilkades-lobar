@@ -58,6 +58,11 @@ export async function PATCH(
         rawPayload.approve_immediately = rawApprove === 'true';
       }
 
+      const rawDistrictId = formData.get('district_id');
+      if (typeof rawDistrictId === 'string' && rawDistrictId.trim().length > 0) {
+        rawPayload.district_id = rawDistrictId.trim();
+      }
+
       const rawFile = formData.get('file');
       if (rawFile !== null) {
         if (!(rawFile instanceof File)) {

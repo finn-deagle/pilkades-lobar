@@ -201,13 +201,13 @@
 
 #### 2.11 Daftar Antrean Verifikasi TPS (Verification Inbox)
 - **Endpoint:** `GET /api/v1/admin/verifications`
-- **Query Parameters:** `status` (`MENUNGGU_VERIFIKASI | TERVERIFIKASI | DRAFT | ALL`, default `MENUNGGU_VERIFIKASI`), `sort` (`oldest_first | newest_first`, default `oldest_first` untuk FIFO), `village_id` (UUID, opsional), `page`, `limit`.
-- **Response `200 OK`:** Mengembalikan daftar antrean TPS beserta `meta: { pending_count, draft_count, verified_count }` untuk memperbarui badge counter navigasi Admin secara akurat.
+- **Query Parameters:** `status` (`MENUNGGU_VERIFIKASI | TERVERIFIKASI | DRAFT | ALL`, default `MENUNGGU_VERIFIKASI`), `sort` (`oldest_first | newest_first`, default `oldest_first` untuk FIFO), `district_id` (UUID kecamatan, opsional untuk pembagian tugas verifikator per kecamatan), `village_id` (UUID, opsional), `page`, `limit`.
+- **Response `200 OK`:** Mengembalikan daftar antrean TPS beserta `meta: { pending_count, draft_count, verified_count }` (terfilter sesuai kecamatan bila `district_id` diisi), `global_meta`, serta daftar `districts`.
 - **HTTP Status Code:** `200 OK`, `401 Unauthorized`, `403 Forbidden`.
 
 #### 2.12 Detail Verifikasi TPS + Signed URL Foto C1
-- **Endpoint:** `GET /api/v1/admin/verifications/{submissionId}`
-- **Deskripsi:** Mengembalikan rincian suara per calon, riwayat audit TPS, dan *Signed URL* foto Form C1 (berlaku 300 detik).
+- **Endpoint:** `GET /api/v1/admin/verifications/{submissionId}?district_id={uuid}` *(opsional)*
+- **Deskripsi:** Mengembalikan rincian suara per calon, riwayat audit TPS, *Signed URL* foto Form C1 (berlaku 300 detik), dan `next_submission_id` (terfokus ke `district_id` jika diisi).
 - **HTTP Status Code:** `200 OK`, `404 Not Found`.
 
 #### 2.13 Setujui Data TPS (`TERVERIFIKASI`)
@@ -215,15 +215,16 @@
 - **Request Body:**
   ```json
   {
-    "admin_notes": "Angka sesuai dengan foto Form C1"
+    "admin_notes": "Angka sesuai dengan foto Form C1",
+    "district_id": "uuid-opsional"
   }
   ```
-- **Response `200 OK`:** Mengembalikan status `TERVERIFIKASI`, `meta.pending_count` terbaru, serta `next_submission_id` (`uuid | null`) sebagai target *Auto-Next* ke TPS berikutnya di antrean FIFO.
+- **Response `200 OK`:** Mengembalikan status `TERVERIFIKASI`, `meta.pending_count`, `global_meta.pending_count`, serta `next_submission_id` (`uuid | null`) sebagai target *Auto-Next* ke TPS berikutnya di antrean FIFO (mengikuti `district_id` bila dipilih).
 - **HTTP Status Code:** `200 OK`, `404 Not Found`, `409 Conflict`.
 
 #### 2.14 Koreksi Suara / Foto C1 & Verifikasi oleh Admin
 - **Endpoint:** `PATCH /api/v1/admin/verifications/{submissionId}/correct`
-- **Content-Type:** `application/json` atau `multipart/form-data` (jika mengganti foto C1).
+- **Content-Type:** `application/json` atau `multipart/form-data` (jika mengganti foto C1). Mendukung `district_id` opsional untuk cakupan *Auto-Next*.
 - **Deskripsi:** Admin memperbarui angka suara calon dan/atau mengganti foto Form C1 yang benar, menandai `is_corrected_by_admin = true`, opsional langsung menyetujui (`approve_immediately: true`), mencatat nilai sebelum & sesudah di `audit_logs`, serta mengembalikan `next_submission_id` (`uuid | null`) bila langsung disetujui.
 - **HTTP Status Code:** `200 OK`, `400 Bad Request`, `404 Not Found`.
 

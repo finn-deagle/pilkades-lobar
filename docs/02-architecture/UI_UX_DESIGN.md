@@ -188,7 +188,7 @@ flowchart LR
 
 ### 4.5 Layar 5: Antrean Verifikasi Live & Koreksi C1 Admin (`/admin`) — Desktop / Tablet
 - **Target Pengguna:** Admin Sistem
-- **Tujuan Layar:** Memastikan Admin langsung mengetahui TPS baru yang masuk melalui *badge counter live*, *toast notification* + suara opsional, dan mempercepat pemeriksaan dengan tombol **Setujui & Lanjut TPS Berikutnya** (FIFO).
+- **Tujuan Layar:** Memastikan Admin langsung mengetahui TPS baru yang masuk melalui *badge counter live*, *toast notification* + suara opsional, dapat membagi beban antrean verifikasi per **Kecamatan** agar beberapa Admin tidak bertabrakan, dan mempercepat pemeriksaan dengan tombol **Setujui & Lanjut TPS Berikutnya** (FIFO).
 
 ```text
 +-------------------------------------------------------------------------------+
@@ -197,7 +197,7 @@ flowchart LR
 +-------------------------------------------------------------------------------+
 | TOAST LIVE: [!] Masuk Baru: Desa Lingsar - TPS 3 (Firman) -> [Buka Sekarang]  |
 +-------------------------------------------------------------------------------+
-| Antrean FIFO (1/14): [Desa Lingsar - TPS 1 (Masuk 14:15)] [Desa Lain ->]      |
+| [Filter Kecamatan: Semua v] Antrean FIFO (1/14): [Desa Lingsar - TPS 1]       |
 +--------------------------------------+----------------------------------------+
 | FOTO BUKTI FORM C1                   | DATA INPUT: DESA LINGSAR - TPS 1       |
 | +----------------------------------+ | Operator: Firman                       |
