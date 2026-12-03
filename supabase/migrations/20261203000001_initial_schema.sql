@@ -486,3 +486,24 @@ DROP POLICY IF EXISTS "Admins can delete c1-evidences" ON storage.objects;
 CREATE POLICY "Admins can delete c1-evidences" ON storage.objects
     FOR DELETE TO authenticated
     USING (bucket_id = 'c1-evidences' AND public.is_active_admin());
+
+-- -----------------------------------------------------------------------------
+-- 8. HAK AKSES ROLE POSTGRESQL (EXPLICIT GRANTS DI BAWAH PROTEKSI RLS)
+-- -----------------------------------------------------------------------------
+
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO service_role;
+
+GRANT SELECT ON public.districts, public.villages, public.candidates,
+    public.v_village_candidate_recap, public.v_village_progress_summary
+    TO anon, authenticated;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+    public.districts, public.villages, public.candidates,
+    public.admin_profiles, public.system_settings, public.operators,
+    public.tps_submissions, public.tps_vote_entries
+    TO authenticated;
+
+GRANT SELECT, INSERT ON public.audit_logs TO authenticated;

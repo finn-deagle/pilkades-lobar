@@ -14,3 +14,4 @@ Format dokumen ini mengacu pada standar internasional [Keep a Changelog](https:/
 - Scaffolding baseline Next.js App Router (TypeScript + Tailwind CSS), konfigurasi klien Supabase SSR (`@supabase/ssr`), serta konfigurasi keamanan & deployment Vercel region `sin1` (`TSK-IMP-001`).
 - Implementasi utilitas inti bersama (`apiClient`, `formatters` WITA, validator Zod, deteksi *magic bytes*, kompresi gambar C1 klien) dan komponen primitif UI *mobile-first* (`TSK-IMP-002`).
 - Skema migrasi PostgreSQL 3NF (9 tabel, 2 views rekapitulasi, indeks FK/parsial/GIN, kebijakan RLS Supabase, realtime publication, dan bucket privat `c1-evidences`) beserta tipe TypeScript `database.ts` (`TSK-IMP-003`).
+- Script *data seeding* idempoten `scripts/seed-pilkades.ts` (`pnpm db:seed`) untuk mengimpor 10 kecamatan, 77 desa, 300 calon dari `data/db_pilkades_2026.xlsx`, dan akun operator demo (`TSK-IMP-004`).

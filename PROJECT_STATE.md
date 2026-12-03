@@ -2,8 +2,8 @@
 
 **Proyek:** Sistem Informasi Rekapitulasi Pilkades Lombok Barat (Pilkades Lobar)  
 **Terakhir Diperbarui:** 2026-12-03  
-**Stage Saat Ini:** Stage 4 - Project Setup & Scaffolding  
-**Status Approval:** IN_PROGRESS  
+**Stage Saat Ini:** Stage 4 selesai — Siap masuk Stage 5 (Feature Development)  
+**Status Approval:** READY_TO_START  
 
 ---
 
@@ -20,7 +20,7 @@
 | Stage 1 | Discovery & Requirements | DONE | `docs/01-planning/REQUIREMENTS.md`, `SCOPE.md`, `USER_STORIES.md`, `CONTEXT_OF_USE.md` | 2026-12-03 |
 | Stage 2 | System Architecture & UI/UX Design | DONE | `docs/02-architecture/ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `API_SPECIFICATION.md`, `SECURITY_DESIGN.md`, `UI_UX_DESIGN.md` | 2026-12-03 |
 | Stage 3 | Implementation Planning | DONE | `docs/03-implementation/IMPLEMENTATION_PLAN.md` | 2026-12-03 |
-| Stage 4 | Project Setup & Scaffolding | IN_PROGRESS | Baseline runnable project di `src/` | - |
+| Stage 4 | Project Setup & Scaffolding | DONE | Baseline runnable project di `src/` | 2026-12-03 |
 | Stage 5 | Feature Development | PENDING | Source code aplikasi di `src/` | - |
 | Stage 6 | Quality Assurance & Testing | PENDING | `docs/04-quality/TEST_PLAN.md`, `QA_REPORT.md` | - |
 | Stage 7 | Finalization & Release | PENDING | `README.md`, `CHANGELOG.md`, `USER_MANUAL.md` | - |
@@ -28,9 +28,9 @@
 ---
 
 ## 3. PROGRES MODUL & TASK AKTIF (WORK IN PROGRESS)
-- **Modul Aktif:** Milestone 1 — Fondasi & Setup (Stage 4)
-- **Task Aktif:** `TSK-IMP-003` (Database Schema 3NF & RLS) — Selesai, menunggu commit User
-- **Estimasi / Status Progres:** 3 / 18 Task selesai (~17% total rencana)
+- **Modul Aktif:** Milestone 1 — Fondasi & Setup (Stage 4 Selesai)
+- **Task Aktif:** `TSK-IMP-004` (Idempotent Data Seeding 77 Desa & 300 Calon) — Selesai, menunggu eksekusi SQL GRANT & commit User
+- **Estimasi / Status Progres:** 4 / 18 Task selesai (~22% total rencana)
 
 ---
 
@@ -39,6 +39,7 @@
 - **2026-12-03:** Penyelesaian `TSK-IMP-001` (scaffolding Next.js App Router, klien Supabase SSR, konfigurasi Vercel `sin1`, security headers, reset `CHANGELOG.md`, sinkronisasi `AGENTS.md`).
 - **2026-12-03:** Penyelesaian `TSK-IMP-002` (tipe API global, `apiClient`, `formatters` WITA, validator Zod, detektor *magic bytes* gambar, kompresi C1 klien, dan 6 primitif UI *mobile-first*).
 - **2026-12-03:** Penyelesaian `TSK-IMP-003` (skema migrasi PostgreSQL 3NF 9 tabel, 2 views rekapitulasi, indeks FK/parsial/GIN, RLS aktif di semua tabel, realtime publication, bucket privat `c1-evidences`, dan tipe `database.ts`).
+- **2026-12-03:** Penyelesaian `TSK-IMP-004` (script `scripts/seed-pilkades.ts` untuk 10 kecamatan, 77 desa, 300 calon & operator demo + penambahan `GRANT` eksplisit pada migrasi SQL).
 
 ---
 
@@ -58,5 +59,5 @@
 ---
 
 ## 7. LANGKAH BERIKUTNYA (NEXT STEPS)
-1. User melakukan commit `TSK-IMP-003` di GitHub Desktop dan menyiapkan `.env.local` (kredensial Supabase Cloud).
-2. Melanjutkan eksekusi **`TSK-IMP-004`** (*Data Seeding* — impor 77 desa & 300 calon dari `data/db_pilkades_2026.xlsx`).
+1. User menjalankan blok SQL `GRANT` di Supabase SQL Editor, lalu menjalankan `pnpm db:seed` untuk mengisi 77 desa & 300 calon dan melakukan commit `TSK-IMP-004` di GitHub Desktop.
+2. Memulai **Stage 5 (Feature Development)** dengan **`TSK-IMP-010`** (*Modul Auth & Audit — Backend API*).
