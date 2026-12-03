@@ -215,3 +215,24 @@ Silakan review deliverable di atas. Balas **"Setuju / Lanjut"** untuk melanjutka
 3. **Preserve Documentation:** Jangan menghapus komentar atau dokumentasi yang relevan.
 4. **Honest Reporting:** Jangan pernah melaporkan bahwa pengujian berhasil jika belum benar-benar dijalankan. Laporkan tes yang lewat, gagal, atau belum dijalankan apa adanya.
 5. **State Synchronization:** Selalu perbarui `PROJECT_STATE.md` setelah sebuah milestone disetujui.
+
+---
+
+## 7. PANDUAN TEKNIS STACK PROYEK (NEXT.JS, SUPABASE & VERCEL)
+
+### Next.js Agent Guidelines (Version-Matched Documentation)
+- Sebelum menulis atau memodifikasi fitur Next.js di Stage 5, Agent WAJIB membaca file dokumentasi resmi versi lokal di `node_modules/next/dist/docs/`.
+- Jika halaman dokumentasi offline tidak ditemukan, gunakan referensi online resmi via `https://nextjs.org/docs/llms.txt`.
+- Jangan pernah mengasumsikan API Next.js dari memori masa lalu jika dokumentasi lokal menyediakannya.
+
+### Supabase Agent Guidelines & Coding Rules
+1. **Next.js Auth & SSR:** Wajib menggunakan `@supabase/ssr` dengan penanganan cookie terkini. DILARANG menggunakan library usang `@supabase/auth-helpers-nextjs`.
+2. **Row Level Security (RLS):** Setiap tabel baru WAJIB mengaktifkan `ENABLE ROW LEVEL SECURITY`. Tulis policy terpisah secara eksplisit per operasi (`SELECT`, `INSERT`, `UPDATE`, `DELETE`). Operasi `UPDATE` dan `INSERT` wajib menyertakan klausa `WITH CHECK`.
+3. **PostgreSQL Functions:** Gunakan default `SECURITY INVOKER` kecuali memerlukan eskalasi izin. Selalu tetapkan `SET search_path = ''` untuk mencegah search-path hijacking.
+4. **Skrip Migrasi CLI:** Format nama migrasi wajib mematuhi standar penomoran ISO/CLI: `YYYYMMDDHHmmss_nama_fitur.sql`.
+
+### Vercel Deployment & Runtime Guidelines
+1. **Serverless Function Duration:** Seluruh Server Actions dan API Route Handlers wajib selesai dalam batas waktu yang ditentukan (`maxDuration`). Hindari long-running background tasks di dalam request loop.
+2. **Stateless Runtime:** Serverless Functions bersifat ephemeral/stateless. DILARANG menyimpan state penting di memori lokal atau filesystem (`/tmp` hanya untuk file sementara).
+3. **Database Connection:** Wajib menggunakan Connection Pooler (Port 6543 Supavisor pada Supabase) untuk mencegah connection exhaustion akibat concurrency serverless.
+4. **Environment Variables:** Rahasia produksi (Production Secrets) DILARANG dicommit ke git dan wajib dikonfigurasi melalui Vercel Dashboard atau CLI `vercel env add`.

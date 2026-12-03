@@ -2,7 +2,7 @@
 
 **Proyek:** Sistem Informasi Rekapitulasi Pilkades Lombok Barat (Pilkades Lobar)  
 **Terakhir Diperbarui:** 2026-12-03  
-**Stage Saat Ini:** Stage 3 - Implementation Planning  
+**Stage Saat Ini:** Stage 4 - Project Setup & Scaffolding  
 **Status Approval:** IN_PROGRESS  
 
 ---
@@ -19,8 +19,8 @@
 |---|---|---|---|---|
 | Stage 1 | Discovery & Requirements | DONE | `docs/01-planning/REQUIREMENTS.md`, `SCOPE.md`, `USER_STORIES.md`, `CONTEXT_OF_USE.md` | 2026-12-03 |
 | Stage 2 | System Architecture & UI/UX Design | DONE | `docs/02-architecture/ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `API_SPECIFICATION.md`, `SECURITY_DESIGN.md`, `UI_UX_DESIGN.md` | 2026-12-03 |
-| Stage 3 | Implementation Planning | IN_PROGRESS | `docs/03-implementation/IMPLEMENTATION_PLAN.md` | - |
-| Stage 4 | Project Setup & Scaffolding | PENDING | Baseline runnable project di `src/` | - |
+| Stage 3 | Implementation Planning | DONE | `docs/03-implementation/IMPLEMENTATION_PLAN.md` | 2026-12-03 |
+| Stage 4 | Project Setup & Scaffolding | IN_PROGRESS | Baseline runnable project di `src/` | - |
 | Stage 5 | Feature Development | PENDING | Source code aplikasi di `src/` | - |
 | Stage 6 | Quality Assurance & Testing | PENDING | `docs/04-quality/TEST_PLAN.md`, `QA_REPORT.md` | - |
 | Stage 7 | Finalization & Release | PENDING | `README.md`, `CHANGELOG.md`, `USER_MANUAL.md` | - |
@@ -28,15 +28,15 @@
 ---
 
 ## 3. PROGRES MODUL & TASK AKTIF (WORK IN PROGRESS)
-- **Modul Aktif:** Implementation Planning (Stage 3)
-- **Task Aktif:** Penyusunan rencana implementasi 18 task atomik & kamus pola acuan kode
-- **Estimasi / Status Progres:** Draf `IMPLEMENTATION_PLAN.md` siap direview Project Owner
+- **Modul Aktif:** Milestone 1 — Fondasi & Setup (Stage 4)
+- **Task Aktif:** `TSK-IMP-001` (Setup & Config Baseline) — Selesai, menunggu commit User
+- **Estimasi / Status Progres:** 1 / 18 Task selesai (~6% total rencana)
 
 ---
 
 ## 4. LOG PROGRES SESI & HARIAN (PROGRESS LOG)
-- **2026-12-03:** Inisialisasi proyek Pilkades Lobar, penyelesaian Stage 1 (Requirements), dan penyelesaian Stage 2 (Architecture & UI/UX Design termasuk Paket Inti Live Verification Inbox & Matriks 77 Desa).
-- **2026-12-03:** Penyusunan `docs/03-implementation/IMPLEMENTATION_PLAN.md` (18 task atomik 1 modul/layer per task, kamus pola acuan kode, estimasi sprint 1 hari ~4 jam 55 menit efektif).
+- **2026-12-03:** Inisialisasi proyek Pilkades Lobar, penyelesaian Stage 1 (Requirements), Stage 2 (Architecture & UI/UX Design), dan Stage 3 (Implementation Plan — 18 task atomik).
+- **2026-12-03:** Penyelesaian `TSK-IMP-001` (scaffolding Next.js App Router, klien Supabase SSR, konfigurasi Vercel `sin1`, security headers, reset `CHANGELOG.md`, sinkronisasi `AGENTS.md`).
 
 ---
 
@@ -51,10 +51,10 @@
 ---
 
 ## 6. RISIKO & BLOCKER
-- Memerlukan kredensial proyek **Supabase Cloud** dan akun **Vercel** dari Project Owner saat memasuki Stage 4 (`TSK-IMP-003` & deploy demo).
+- Memerlukan kredensial proyek **Supabase Cloud** (`.env.local`) mulai `TSK-IMP-003` dan `TSK-IMP-004` untuk menerapkan skema migrasi dan seeding 77 desa & 300 calon.
 
 ---
 
 ## 7. LANGKAH BERIKUTNYA (NEXT STEPS)
-1. Review dan persetujuan Project Owner terhadap `IMPLEMENTATION_PLAN.md` (*Review Gate Stage 3*).
-2. Memulai **Stage 4 (Project Setup & Scaffolding)** dengan mengeksekusi task pertama `TSK-IMP-001`.
+1. User melakukan commit `TSK-IMP-001` di GitHub Desktop.
+2. Melanjutkan eksekusi **`TSK-IMP-002`** (*Shared Utilities & UI Primitives*).
