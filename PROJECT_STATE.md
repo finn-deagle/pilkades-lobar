@@ -28,9 +28,9 @@
 ---
 
 ## 3. PROGRES MODUL & TASK AKTIF (WORK IN PROGRESS)
-- **Modul Aktif:** Milestone 3 — Master Data Desa & Calon (Stage 5)
-- **Task Aktif:** `TSK-IMP-021` (Modul Master Desa & Calon — Frontend UI) — Selesai, menunggu commit User
-- **Estimasi / Status Progres:** 10 / 18 Task selesai (~56% total rencana)
+- **Modul Aktif:** Milestone 3 — Manajemen Operator (Stage 5)
+- **Task Aktif:** `TSK-IMP-022` (Modul Operators — Backend API) — Selesai, menunggu commit User
+- **Estimasi / Status Progres:** 11 / 18 Task selesai (~61% total rencana)
 
 ---
 
@@ -42,6 +42,7 @@
 - **2026-12-03:** Penyelesaian `TSK-IMP-013` (Komponen navigasi `AdminNav` & halaman `/admin/settings` untuk jadwal WITA, pemilih 4 mode akses Operator, dan modal tutup pelaksanaan) — **Milestone 2 Selesai**.
 - **2026-12-03:** Penyelesaian `TSK-IMP-020` (Backend API CRUD `/api/v1/admin/villages` dan `/candidates` dengan validasi `tps_count` 1–15, pencegahan nomor urut ganda, dan proteksi FK).
 - **2026-12-03:** Penyelesaian `TSK-IMP-021` (Halaman `/admin/master` responsif untuk manajemen 77 desa, atur `tps_count` 1–15, serta CRUD calon per desa).
+- **2026-12-03:** Penyelesaian `TSK-IMP-022` (Backend API CRUD `/api/v1/admin/operators` + `/rotate-credentials` dengan sanitasi hash, bcrypt cost 12, SHA-256 magic token, dan pencabutan sesi `token_version`).
 
 ---
 
@@ -61,5 +62,5 @@
 ---
 
 ## 7. LANGKAH BERIKUTNYA (NEXT STEPS)
-1. User melakukan commit `TSK-IMP-021` di GitHub Desktop.
-2. Melanjutkan eksekusi **`TSK-IMP-022`** (*Modul Operators — Backend API* untuk CRUD akun Operator dan rotasi kredensial Password/PIN/Magic Link).
+1. User melakukan commit `TSK-IMP-022` di GitHub Desktop.
+2. Melanjutkan eksekusi **`TSK-IMP-023`** (*Modul Operators — Frontend UI* untuk `/admin/operators` & fitur salin Magic Link 1x).
