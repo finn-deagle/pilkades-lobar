@@ -28,9 +28,9 @@
 ---
 
 ## 3. PROGRES MODUL & TASK AKTIF (WORK IN PROGRESS)
-- **Modul Aktif:** Milestone 2 — Modul Auth & Audit (Stage 5)
-- **Task Aktif:** `TSK-IMP-011` (Modul Auth — Frontend UI) — Selesai, menunggu commit User
-- **Estimasi / Status Progres:** 6 / 18 Task selesai (~33% total rencana)
+- **Modul Aktif:** Milestone 2 — Modul Settings & Jadwal WITA (Stage 5)
+- **Task Aktif:** `TSK-IMP-012` (Modul Settings — Backend API) — Selesai, menunggu commit User
+- **Estimasi / Status Progres:** 7 / 18 Task selesai (~39% total rencana)
 
 ---
 
@@ -38,6 +38,7 @@
 - **2026-12-03:** Inisialisasi proyek Pilkades Lobar, penyelesaian Stage 1 (Requirements), Stage 2 (Architecture & UI/UX Design), Stage 3 (Implementation Plan), dan Stage 4 (Setup, Skema 3NF+RLS & Seeding 77 Desa / 300 Calon).
 - **2026-12-03:** Penyelesaian `TSK-IMP-010` (Backend Auth Admin & 3-Mode Operator JWT cookie, RBAC & WITA schedule guards, Audit Log service, Next.js 16 `proxy.ts`, dan `instrumentation.ts` `ipv4first`).
 - **2026-12-03:** Penyelesaian `TSK-IMP-011` (Halaman `/admin/login` dan portal masuk adaptif `/operator/login` untuk mode PIN, Password, Magic Link `?token=...` & status jadwal WITA).
+- **2026-12-03:** Penyelesaian `TSK-IMP-012` (Backend API `/api/v1/admin/settings` & `/close-election` untuk tanggal pelaksanaan WITA, mode akses Operator, tutup manual, dan audit log).
 
 ---
 
@@ -57,5 +58,5 @@
 ---
 
 ## 7. LANGKAH BERIKUTNYA (NEXT STEPS)
-1. User melakukan commit `TSK-IMP-011` di GitHub Desktop.
-2. Melanjutkan eksekusi **`TSK-IMP-012`** (*Modul Settings — Backend API* untuk pengaturan tanggal pelaksanaan WITA, mode akses Operator, dan tutup pelaksanaan manual).
+1. User melakukan commit `TSK-IMP-012` di GitHub Desktop.
+2. Melanjutkan eksekusi **`TSK-IMP-013`** (*Modul Settings — Frontend UI* untuk `/admin/settings` & komponen navigasi Admin).
