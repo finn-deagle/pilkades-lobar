@@ -28,9 +28,9 @@
 ---
 
 ## 3. PROGRES MODUL & TASK AKTIF (WORK IN PROGRESS)
-- **Modul Aktif:** Milestone 4 — Selesai (4/4 Task)
-- **Task Aktif:** `TSK-IMP-041` (Modul Verification & Monitoring Admin — Frontend UI) — Selesai, menunggu commit User
-- **Estimasi / Status Progres:** 16 / 18 Task selesai (~89% total rencana)
+- **Modul Aktif:** Milestone 5 — Rekapitulasi Publik (1/2 Task)
+- **Task Aktif:** `TSK-IMP-050` (Modul Recap Publik — Backend API) — Selesai, menunggu commit User
+- **Estimasi / Status Progres:** 17 / 18 Task selesai (~94% total rencana)
 
 ---
 
@@ -51,6 +51,7 @@
 - **2026-12-03:** Penyelesaian `TSK-IMP-040` (Backend Modul Verification & Monitoring Admin: `/api/v1/admin/verifications`, `[id]`, `approve`, `correct`, dan `/api/v1/admin/monitoring/villages`) dengan antrean FIFO + *Auto-Next* (`next_submission_id` & `meta.pending_count`), Signed URL C1 300 detik, koreksi suara/foto C1 (JSON & *multipart* dengan re-encoding `sharp`), audit log sebelum/sesudah, serta matriks progres 77 desa.
 - **2026-12-03:** Penyelesaian `TSK-IMP-041` (Frontend UI Modul Verification & Monitoring Admin: `/admin`, `C1Viewer.tsx`, `VerificationToast.tsx`, `MonitoringMatrix.tsx`) dengan sinkronisasi *live* Supabase Realtime + polling fallback 15 detik, notifikasi toast + *chime* suara opsional, viewer C1 zoom/rotate/ganti foto, koreksi angka & *Auto-Next* antrean FIFO, serta papan monitoring matriks 77 desa — **Milestone 4 Selesai**.
 - **2026-12-03:** Penambahan **Filter Verifikasi per Kecamatan** (`district_id`) pada API & UI `/admin` sehingga beberapa Admin dapat membagi antrean verifikasi FIFO, *Auto-Next*, dan notifikasi toast/suara berdasarkan kecamatan masing-masing (tersimpan otomatis di `localStorage`).
+- **2026-12-03:** Penyelesaian `TSK-IMP-050` (Backend Modul Recap Publik: `/api/v1/public/summary`, `/winners`, `/villages/[villageId]/recap`) berbasis SQL views `v_village_progress_summary` & `v_village_candidate_recap` dengan pemisahan ketat `verified_votes` vs `provisional_votes`, cache CDN singkat `s-maxage=5`, dan nol kebocoran path C1 atau identitas operator.
 
 ---
 
@@ -70,5 +71,5 @@
 ---
 
 ## 7. LANGKAH BERIKUTNYA (NEXT STEPS)
-1. User melakukan commit `TSK-IMP-041` di GitHub Desktop.
-2. Memulai **Milestone 5** dengan **`TSK-IMP-050`** (*Modul Recap Publik — Backend API*: endpoint ringkasan progres, daftar pemenang 77 desa, dan breakdown rekapitulasi terverifikasi vs sementara).
+1. User melakukan commit `TSK-IMP-050` di GitHub Desktop.
+2. Menyelesaikan task terakhir Stage 5 (**`TSK-IMP-051`**: *Modul Recap Publik — Frontend UI Mobile-First*: dasbor utama `/`, grafik `RecapChart.tsx`, daftar pemenang 77 desa, serta halaman detail per desa `/desa/[id]`).

@@ -1,0 +1,29 @@
+import { RecapService } from '@/modules/recap/recap.service';
+import { jsonError, jsonSuccess } from '@/shared/utils/response';
+import { uuidSchema } from '@/shared/utils/validators';
+
+const PUBLIC_CACHE_HEADER = 'public, max-age=0, s-maxage=5, stale-while-revalidate=10';
+
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ villageId: string }> },
+) {
+  try {
+    const { villageId } = await context.params;
+    if (!uuidSchema.safeParse(villageId).success) {
+      return jsonError('VALIDATION_ERROR', 'Format ID desa tidak valid.', 400);
+    }
+
+    const service = new RecapService();
+    const result = await service.getVillageRecap(villageId);
+    if (!result.ok) {
+      return jsonError(result.code, result.message, result.status);
+    }
+
+    const response = jsonSuccess(result.data, 'Rincian rekapitulasi suara desa berhasil diambil.');
+    response.headers.set('Cache-Control', PUBLIC_CACHE_HEADER);
+    return response;
+  } catch {
+    return jsonError('INTERNAL_ERROR', 'Gagal memuat rincian rekapitulasi suara desa.', 500);
+  }
+}
