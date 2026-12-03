@@ -12,3 +12,4 @@ Format dokumen ini mengacu pada standar internasional [Keep a Changelog](https:/
 ### Added
 - Inisialisasi spesifikasi kebutuhan sistem (Stage 1), arsitektur C4/3NF/RBAC/UI-UX (Stage 2), dan rencana implementasi 18 task atomik (Stage 3).
 - Scaffolding baseline Next.js App Router (TypeScript + Tailwind CSS), konfigurasi klien Supabase SSR (`@supabase/ssr`), serta konfigurasi keamanan & deployment Vercel region `sin1` (`TSK-IMP-001`).
+- Implementasi utilitas inti bersama (`apiClient`, `formatters` WITA, validator Zod, deteksi *magic bytes*, kompresi gambar C1 klien) dan komponen primitif UI *mobile-first* (`TSK-IMP-002`).

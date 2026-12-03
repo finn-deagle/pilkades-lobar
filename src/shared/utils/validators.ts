@@ -1,0 +1,24 @@
+import { z } from 'zod';
+
+export const uuidSchema = z.string().uuid('Format ID tidak valid');
+
+export const tpsNumberSchema = z
+  .number()
+  .int('Nomor TPS harus berupa bilangan bulat')
+  .min(1, 'Nomor TPS minimal 1')
+  .max(15, 'Nomor TPS maksimal 15');
+
+export const votesSchema = z
+  .number()
+  .int('Jumlah suara harus bilangan bulat')
+  .min(0, 'Jumlah suara tidak boleh negatif')
+  .max(100000, 'Jumlah suara melebihi batas wajar');
+
+export const dateYmdSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal wajib YYYY-MM-DD');
+
+export const pinSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'PIN wajib terdiri dari 6 digit angka');
