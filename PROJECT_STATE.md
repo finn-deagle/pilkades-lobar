@@ -21,16 +21,16 @@
 | Stage 2 | System Architecture & UI/UX Design | DONE | `docs/02-architecture/ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `API_SPECIFICATION.md`, `SECURITY_DESIGN.md`, `UI_UX_DESIGN.md` | 2026-12-03 |
 | Stage 3 | Implementation Planning | DONE | `docs/03-implementation/IMPLEMENTATION_PLAN.md` | 2026-12-03 |
 | Stage 4 | Project Setup & Scaffolding | DONE | Baseline runnable project di `src/` | 2026-12-03 |
-| Stage 5 | Feature Development | IN_PROGRESS | Source code aplikasi di `src/` | - |
+| Stage 5 | Feature Development | DONE | Source code aplikasi di `src/` | 2026-12-03 |
 | Stage 6 | Quality Assurance & Testing | PENDING | `docs/04-quality/TEST_PLAN.md`, `QA_REPORT.md` | - |
 | Stage 7 | Finalization & Release | PENDING | `README.md`, `CHANGELOG.md`, `USER_MANUAL.md` | - |
 
 ---
 
 ## 3. PROGRES MODUL & TASK AKTIF (WORK IN PROGRESS)
-- **Modul Aktif:** Milestone 5 — Rekapitulasi Publik (1/2 Task)
-- **Task Aktif:** `TSK-IMP-050` (Modul Recap Publik — Backend API) — Selesai, menunggu commit User
-- **Estimasi / Status Progres:** 17 / 18 Task selesai (~94% total rencana)
+- **Modul Aktif:** Milestone 5 — Selesai (2/2 Task) • **Stage 5 Selesai**
+- **Task Aktif:** `TSK-IMP-051` (Modul Recap Publik — Frontend UI Mobile-First) — Selesai, menunggu commit User
+- **Estimasi / Status Progres:** 18 / 18 Task selesai (100% Stage 5)
 
 ---
 
@@ -52,6 +52,7 @@
 - **2026-12-03:** Penyelesaian `TSK-IMP-041` (Frontend UI Modul Verification & Monitoring Admin: `/admin`, `C1Viewer.tsx`, `VerificationToast.tsx`, `MonitoringMatrix.tsx`) dengan sinkronisasi *live* Supabase Realtime + polling fallback 15 detik, notifikasi toast + *chime* suara opsional, viewer C1 zoom/rotate/ganti foto, koreksi angka & *Auto-Next* antrean FIFO, serta papan monitoring matriks 77 desa — **Milestone 4 Selesai**.
 - **2026-12-03:** Penambahan **Filter Verifikasi per Kecamatan** (`district_id`) pada API & UI `/admin` sehingga beberapa Admin dapat membagi antrean verifikasi FIFO, *Auto-Next*, dan notifikasi toast/suara berdasarkan kecamatan masing-masing (tersimpan otomatis di `localStorage`).
 - **2026-12-03:** Penyelesaian `TSK-IMP-050` (Backend Modul Recap Publik: `/api/v1/public/summary`, `/winners`, `/villages/[villageId]/recap`) berbasis SQL views `v_village_progress_summary` & `v_village_candidate_recap` dengan pemisahan ketat `verified_votes` vs `provisional_votes`, cache CDN singkat `s-maxage=5`, dan nol kebocoran path C1 atau identitas operator.
+- **2026-12-03:** Penyelesaian `TSK-IMP-051` (Frontend UI Mobile-First Modul Recap Publik: `/`, `/desa/[id]`, `RecapChart.tsx`) dengan kartu progres & daftar pemenang 77 desa, pemisahan jelas badge **Valid** vs **Sementara**, grafik Recharts kecamatan & per calon, serta status TPS per desa — **Milestone 5 & Stage 5 Selesai (18/18 Task)**.
 
 ---
 
@@ -71,5 +72,5 @@
 ---
 
 ## 7. LANGKAH BERIKUTNYA (NEXT STEPS)
-1. User melakukan commit `TSK-IMP-050` di GitHub Desktop.
-2. Menyelesaikan task terakhir Stage 5 (**`TSK-IMP-051`**: *Modul Recap Publik — Frontend UI Mobile-First*: dasbor utama `/`, grafik `RecapChart.tsx`, daftar pemenang 77 desa, serta halaman detail per desa `/desa/[id]`).
+1. User melakukan commit `TSK-IMP-051` di GitHub Desktop.
+2. Persetujuan User untuk memasuki **Stage 6 (Quality Assurance & Testing)**: menyusun `TEST_PLAN.md`, menjalankan pengujian & audit keamanan/fungsional, dan menerbitkan `QA_REPORT.md`.
