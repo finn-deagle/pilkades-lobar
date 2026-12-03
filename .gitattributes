@@ -1,0 +1,10 @@
+# ==============================================================================
+# PAKEM FRAMEWORK - GIT ATTRIBUTES & MERGE DRIVER CONFIGURATION
+# Melindungi dokumen state dan identitas proyek turunan dari risiko tertimpa
+# saat melakukan sinkronisasi berkala dengan upstream master framework.
+# ==============================================================================
+
+# Dokumen identitas dan state proyek turunan (selalu pertahankan versi lokal)
+PROJECT_STATE.md merge=ours
+CHANGELOG.md merge=ours
+README.md merge=ours
