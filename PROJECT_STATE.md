@@ -29,8 +29,8 @@
 
 ## 3. PROGRES MODUL & TASK AKTIF (WORK IN PROGRESS)
 - **Modul Aktif:** Milestone 1 — Fondasi & Setup (Stage 4)
-- **Task Aktif:** `TSK-IMP-002` (Shared Utilities & UI Primitives) — Selesai, menunggu commit User
-- **Estimasi / Status Progres:** 2 / 18 Task selesai (~11% total rencana)
+- **Task Aktif:** `TSK-IMP-003` (Database Schema 3NF & RLS) — Selesai, menunggu commit User
+- **Estimasi / Status Progres:** 3 / 18 Task selesai (~17% total rencana)
 
 ---
 
@@ -38,6 +38,7 @@
 - **2026-12-03:** Inisialisasi proyek Pilkades Lobar, penyelesaian Stage 1 (Requirements), Stage 2 (Architecture & UI/UX Design), dan Stage 3 (Implementation Plan — 18 task atomik).
 - **2026-12-03:** Penyelesaian `TSK-IMP-001` (scaffolding Next.js App Router, klien Supabase SSR, konfigurasi Vercel `sin1`, security headers, reset `CHANGELOG.md`, sinkronisasi `AGENTS.md`).
 - **2026-12-03:** Penyelesaian `TSK-IMP-002` (tipe API global, `apiClient`, `formatters` WITA, validator Zod, detektor *magic bytes* gambar, kompresi C1 klien, dan 6 primitif UI *mobile-first*).
+- **2026-12-03:** Penyelesaian `TSK-IMP-003` (skema migrasi PostgreSQL 3NF 9 tabel, 2 views rekapitulasi, indeks FK/parsial/GIN, RLS aktif di semua tabel, realtime publication, bucket privat `c1-evidences`, dan tipe `database.ts`).
 
 ---
 
@@ -57,5 +58,5 @@
 ---
 
 ## 7. LANGKAH BERIKUTNYA (NEXT STEPS)
-1. User melakukan commit `TSK-IMP-002` di GitHub Desktop.
-2. Melanjutkan eksekusi **`TSK-IMP-003`** (*Database Schema & RLS* — 9 tabel 3NF, 2 views, indeks, RLS, dan bucket privat `c1-evidences`).
+1. User melakukan commit `TSK-IMP-003` di GitHub Desktop dan menyiapkan `.env.local` (kredensial Supabase Cloud).
+2. Melanjutkan eksekusi **`TSK-IMP-004`** (*Data Seeding* — impor 77 desa & 300 calon dari `data/db_pilkades_2026.xlsx`).
