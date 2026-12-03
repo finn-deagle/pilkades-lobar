@@ -1,6 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
+import dns from 'node:dns';
 import fs from 'node:fs';
 import path from 'node:path';
+
+dns.setDefaultResultOrder('ipv4first');
 import bcrypt from 'bcryptjs';
 import { createClient } from '@supabase/supabase-js';
 import { readSheet } from 'read-excel-file/node';
