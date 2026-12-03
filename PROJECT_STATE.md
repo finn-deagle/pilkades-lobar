@@ -22,15 +22,15 @@
 | Stage 3 | Implementation Planning | DONE | `docs/03-implementation/IMPLEMENTATION_PLAN.md` | 2026-12-03 |
 | Stage 4 | Project Setup & Scaffolding | DONE | Baseline runnable project di `src/` | 2026-12-03 |
 | Stage 5 | Feature Development | DONE | Source code aplikasi di `src/` | 2026-12-03 |
-| Stage 6 | Quality Assurance & Testing | PENDING | `docs/04-quality/TEST_PLAN.md`, `QA_REPORT.md` | - |
+| Stage 6 | Quality Assurance & Testing | DONE | `docs/04-quality/TEST_PLAN.md`, `QA_REPORT.md`, `tests/qa-suite.ts`, `scripts/qa-*.ts` | 2026-12-03 |
 | Stage 7 | Finalization & Release | PENDING | `README.md`, `CHANGELOG.md`, `USER_MANUAL.md` | - |
 
 ---
 
 ## 3. PROGRES MODUL & TASK AKTIF (WORK IN PROGRESS)
-- **Modul Aktif:** Milestone 5 — Selesai (2/2 Task) • **Stage 5 Selesai**
-- **Task Aktif:** `TSK-IMP-051` (Modul Recap Publik — Frontend UI Mobile-First) — Selesai, menunggu commit User
-- **Estimasi / Status Progres:** 18 / 18 Task selesai (100% Stage 5)
+- **Modul Aktif:** Stage 6 — Quality Assurance & Testing (**Selesai**)
+- **Task Aktif:** Penyusunan `TEST_PLAN.md`, skrip simulasi & reset aman, suite `tests/qa-suite.ts`, dan `QA_REPORT.md` (**GO FOR RELEASE**) — Menunggu Review Gate User ke Stage 7
+- **Estimasi / Status Progres:** Stage 1 s.d. Stage 6 selesai (siap Stage 7 Finalization & Release)
 
 ---
 
@@ -54,6 +54,7 @@
 - **2026-12-03:** Penyelesaian `TSK-IMP-050` (Backend Modul Recap Publik: `/api/v1/public/summary`, `/winners`, `/villages/[villageId]/recap`) berbasis SQL views `v_village_progress_summary` & `v_village_candidate_recap` dengan pemisahan ketat `verified_votes` vs `provisional_votes`, cache CDN singkat `s-maxage=5`, dan nol kebocoran path C1 atau identitas operator.
 - **2026-12-03:** Penyelesaian `TSK-IMP-051` (Frontend UI Mobile-First Modul Recap Publik: `/`, `/desa/[id]`, `RecapChart.tsx`) dengan kartu progres & daftar pemenang 77 desa, pemisahan jelas badge **Valid** vs **Sementara**, grafik Recharts kecamatan & per calon, serta status TPS per desa — **Milestone 5 & Stage 5 Selesai (18/18 Task)**.
 - **2026-12-03:** Penambahan fitur **Lihat Foto Form C1 Publik (*Read-Only*)** pada `/desa/[id]` & `/api/v1/public/villages/{id}/recap` menggunakan *batch Signed URL* 300 detik dari bucket privat `c1-evidences` khusus TPS berstatus `TERVERIFIKASI` (tanpa mengekspos path mentah atau identitas operator).
+- **2026-12-03:** Penyelesaian **Stage 6 (Quality Assurance & Testing)**: penyusunan [TEST_PLAN.md](docs/04-quality/TEST_PLAN.md) & [QA_REPORT.md](docs/04-quality/QA_REPORT.md), pembuatan skrip skenario simulasi presentasi (`pnpm qa:seed-demo`) & reset transaksi aman (`pnpm qa:reset-transactions`), eksekusi `9/9` kasus uji otomatis (`pnpm test:qa`), `typecheck`, `lint`, `build`, dan `pnpm audit --prod` (`0 vulnerabilities`) dengan rekomendasi **GO FOR RELEASE**.
 
 ---
 
@@ -73,5 +74,5 @@
 ---
 
 ## 7. LANGKAH BERIKUTNYA (NEXT STEPS)
-1. User melakukan commit `TSK-IMP-051` di GitHub Desktop.
-2. Persetujuan User untuk memasuki **Stage 6 (Quality Assurance & Testing)**: menyusun `TEST_PLAN.md`, menjalankan pengujian & audit keamanan/fungsional, dan menerbitkan `QA_REPORT.md`.
+1. User meninjau hasil Stage 6 ([TEST_PLAN.md](docs/04-quality/TEST_PLAN.md) & [QA_REPORT.md](docs/04-quality/QA_REPORT.md)), mencoba presentasi dengan data simulasi di `/`, `/desa/[id]`, & `/admin`, lalu melakukan commit perubahan Stage 6.
+2. Persetujuan User untuk memasuki **Stage 7 (Finalization, Handover & Release)**: menyusun `README.md`, `CHANGELOG.md` final, `DEPLOYMENT_PLAN.md`, `OPERATIONS.md`, dan `USER_MANUAL.md`.
