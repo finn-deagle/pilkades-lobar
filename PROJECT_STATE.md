@@ -28,9 +28,9 @@
 ---
 
 ## 3. PROGRES MODUL & TASK AKTIF (WORK IN PROGRESS)
-- **Modul Aktif:** Milestone 4 — Inti Lapangan (2/4 Task)
-- **Task Aktif:** `TSK-IMP-031` (Modul Tally Operator — Frontend UI Mobile-First) — Selesai, menunggu commit User
-- **Estimasi / Status Progres:** 14 / 18 Task selesai (~78% total rencana)
+- **Modul Aktif:** Milestone 4 — Inti Lapangan (3/4 Task)
+- **Task Aktif:** `TSK-IMP-040` (Modul Verification & Monitoring Admin — Backend API) — Selesai, menunggu commit User
+- **Estimasi / Status Progres:** 15 / 18 Task selesai (~83% total rencana)
 
 ---
 
@@ -48,6 +48,7 @@
 - **2026-12-03:** Koreksi model penugasan Operator menjadi **per TPS** (`village_id` + `tps_number`, 706 TPS di 77 desa), pembaruan sesi & UI `/admin/operators`, endpoint `/api/v1/admin/operators/generate-village` (ekspor CSV), serta script massal `pnpm db:generate-operators`.
 - **2026-12-03:** Penyelesaian `TSK-IMP-030` (Backend Modul Tally Operator: `/api/v1/operator/villages`, `/tps`, `/tps/draft`, `/tps/c1-upload`, `/tps/submit`) dengan pembatasan akses per desa/TPS operator, validasi *magic bytes* + *re-encoding* `sharp` (anti-*polyglot*/EXIF/*image bomb*) ke bucket privat `c1-evidences`, *rate limit* unggah 10x/10 menit, anti-duplikasi `(village_id, tps_number)`, penguncian jadwal WITA, serta penguncian permanen pasca *Submit Final*.
 - **2026-12-03:** Penyelesaian `TSK-IMP-031` (Frontend UI Mobile-First Modul Tally Operator: `/operator`, `StatusBadge.tsx`, `TpsGrid.tsx`) dengan pemilih desa/TPS sesuai cakupan operator, input suara numerik aman *auto-zoom*, tombol *Coba Lagi* saat gagal jaringan, kompresi & re-render `<canvas>` foto Form C1 (`image/jpeg|png|webp`), serta modal konfirmasi penguncian *Submit Final*.
+- **2026-12-03:** Penyelesaian `TSK-IMP-040` (Backend Modul Verification & Monitoring Admin: `/api/v1/admin/verifications`, `[id]`, `approve`, `correct`, dan `/api/v1/admin/monitoring/villages`) dengan antrean FIFO + *Auto-Next* (`next_submission_id` & `meta.pending_count`), Signed URL C1 300 detik, koreksi suara/foto C1 (JSON & *multipart* dengan re-encoding `sharp`), audit log sebelum/sesudah, serta matriks progres 77 desa.
 
 ---
 
@@ -67,5 +68,5 @@
 ---
 
 ## 7. LANGKAH BERIKUTNYA (NEXT STEPS)
-1. User melakukan commit `TSK-IMP-031` di GitHub Desktop.
-2. Melanjutkan **Milestone 4** dengan **`TSK-IMP-040`** (*Modul Verification & Monitoring Admin — Backend API*: antrean FIFO, Signed URL foto C1, persetujuan + *Auto-Next*, koreksi Admin, dan papan monitoring matriks 77 desa).
+1. User melakukan commit `TSK-IMP-040` di GitHub Desktop.
+2. Melanjutkan **Milestone 4** dengan **`TSK-IMP-041`** (*Modul Verification & Monitoring Admin — Frontend UI*: antrean verifikasi live Realtime/polling 15s, viewer foto C1 zoom/rotate, koreksi suara, *Auto-Next*, dan papan monitoring matriks 77 desa).
