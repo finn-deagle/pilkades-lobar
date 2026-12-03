@@ -9,7 +9,7 @@ export const CreateVillageSchema = z
       .number()
       .int('Jumlah TPS harus bilangan bulat')
       .min(1, 'Jumlah TPS minimal 1')
-      .max(15, 'Jumlah TPS maksimal 15'),
+      .max(20, 'Jumlah TPS maksimal 20'),
   })
   .strict();
 
@@ -22,7 +22,7 @@ export const UpdateVillageSchema = z
       .number()
       .int('Jumlah TPS harus bilangan bulat')
       .min(1, 'Jumlah TPS minimal 1')
-      .max(15, 'Jumlah TPS maksimal 15')
+      .max(20, 'Jumlah TPS maksimal 20')
       .optional(),
   })
   .strict()

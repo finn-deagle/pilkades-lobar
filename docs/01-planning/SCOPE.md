@@ -16,7 +16,7 @@ Sistem Informasi Rekapitulasi Pilkades Lombok Barat bertujuan menyediakan platfo
 
 ### 1.2 Ruang Lingkup Sistem (System Scope)
 - **In-Scope:**
-  - Pengelolaan data master kecamatan, desa (termasuk konfigurasi jumlah TPS per desa, maksimal 15 TPS), dan daftar calon beserta nomor urutnya.
+  - Pengelolaan data master kecamatan, desa (termasuk konfigurasi jumlah TPS per desa, maksimal 20 TPS), dan daftar calon beserta nomor urutnya.
   - Pengaturan sistem oleh Admin: jadwal/tanggal pelaksanaan Pilkades (pembukaan & penguncian otomatis masa input), tombol tutup/selesai pelaksanaan manual, serta pemilihan mode akses Operator (Username/Password, Kode PIN, atau Link Khusus Ber-Token).
   - Pengelolaan akun/kredensial Operator oleh Admin.
   - Input perolehan suara per TPS per Desa oleh Operator secara bertahap/live (*draft*) maupun final, disertai unggah foto bukti Form C1 dan penguncian setelah submit final.
@@ -66,14 +66,14 @@ flowchart TD
 - **Mode Terkunci / Selesai (Pasca-Pelaksanaan):** Tanggal pelaksanaan telah lewat atau Admin menekan tombol "Selesaikan Pelaksanaan". Seluruh jalur input/perubahan oleh Operator terkunci permanen. Admin tetap dapat menyelesaikan verifikasi tertunda dan melihat/mengekspor rekap.
 
 ### 2.3 Kapabilitas Utama Sistem (Major System Capabilities)
-- **CAP-01 (Manajemen Data Master):** Sistem harus mampu mengelola data kecamatan, desa (beserta jumlah TPS 1–15), dan daftar calon per desa beserta nomor urut.
+- **CAP-01 (Manajemen Data Master):** Sistem harus mampu mengelola data kecamatan, desa (beserta jumlah TPS 1–20), dan daftar calon per desa beserta nomor urut.
 - **CAP-02 (Kontrol Jadwal & Mode Akses):** Sistem harus mampu mengunci/membuka akses input berdasarkan tanggal pelaksanaan serta mendukung konfigurasi mode akses Operator (Username/Password, PIN, atau Link Khusus Ber-Token).
 - **CAP-03 (Input Suara & Unggah C1 Anti-Duplikasi):** Sistem harus mampu menerima input perolehan suara secara bertahap (*draft*) maupun final per TPS unik disertai unggahan foto bukti Form C1, tanpa memungkinkan pengiriman data ganda untuk TPS yang sama.
 - **CAP-04 (Verifikasi & Koreksi Admin):** Sistem harus mampu memfasilitasi Admin untuk memeriksa kesesuaian angka input dengan foto Form C1, menyetujui data menjadi valid, atau mengoreksi angka/foto jika ditemukan kekeliruan.
 - **CAP-05 (Rekapitulasi & Visualisasi Transparan):** Sistem harus mampu menghitung total suara per calon per desa, menentukan peringkat/pemenang per desa, dan menampilkannya dalam bentuk tabel dan grafik dengan pemisahan status **Sementara** vs **Valid**.
 
 ### 2.4 Kondisi Operasional Utama (Major System Conditions)
-- **COND-01 (Skala Data Master):** Sistem harus mampu menampung sedikitnya 77 desa, maksimal 15 TPS per desa (hingga ~1.155 TPS), dan 300+ calon kepala desa secara bersamaan.
+- **COND-01 (Skala Data Master):** Sistem harus mampu menampung sedikitnya 77 desa, maksimal 20 TPS per desa (hingga ~1.540 TPS), dan 300+ calon kepala desa secara bersamaan.
 - **COND-02 (Beban Konkurensi Hari-H):** Sistem harus tetap responsif saat ratusan operator lapangan mengakses dari perangkat seluler pada waktu penghitungan suara secara bersamaan.
 - **COND-03 (Kualitas Bukti Foto):** Sistem harus mendukung unggahan foto Form C1 dari kamera ponsel dengan mekanisme validasi ukuran/format agar tetap terbaca saat diverifikasi Admin.
 
@@ -94,7 +94,7 @@ flowchart TD
 - **Ketergantungan:** Ketersediaan layanan cloud Vercel dan Supabase selama masa persiapan dan hari pelaksanaan Pilkades.
 
 ### 2.8 Skenario Operasional (Operational Scenarios)
-1. **Persiapan:** Admin mengimpor/menginput daftar desa (beserta jumlah TPS masing-masing, 1–15), daftar calon, menentukan tanggal pelaksanaan, serta memilih mode akses Operator (Password, PIN, atau Link Ber-Token).
+1. **Persiapan:** Admin mengimpor/menginput daftar desa (beserta jumlah TPS masing-masing, 1–20), daftar calon, menentukan tanggal pelaksanaan, serta memilih mode akses Operator (Password, PIN, atau Link Ber-Token).
 2. **Hari Pelaksanaan:** Sistem otomatis membuka form input karena tanggal hari ini (WITA) sama dengan tanggal pelaksanaan. Operator mengakses via HP, memilih Desa dan TPS, lalu menginput suara sementara (`DRAFT`) secara berkala.
 3. **Finalisasi TPS:** Penghitungan selesai; Operator melengkapi angka suara final, memotret/mengunggah Form C1, dan menekan **Submit Final**. Data TPS tersebut langsung terkunci bagi Operator.
 4. **Verifikasi Admin:** Admin membuka antrean verifikasi, membandingkan angka suara dengan foto Form C1, lalu menyetujui (**Valid**) atau mengoreksi jika ada kekeliruan sebelum menyetujui.

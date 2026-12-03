@@ -1,0 +1,773 @@
+'use client';
+
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Check,
+  Copy,
+  KeyRound,
+  Link2,
+  LockOpen,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  UserCheck,
+} from 'lucide-react';
+import { AdminNav } from '@/components/shared/AdminNav';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
+import { Modal } from '@/components/ui/Modal';
+import { ToastBanner } from '@/components/ui/Toast';
+import type { PublicOperator } from '@/modules/operators/operators.repository';
+import type { VillageRow } from '@/shared/types/database';
+import { ApiClientError, apiClient } from '@/shared/utils/api-client';
+import { formatDateWita } from '@/shared/utils/formatters';
+
+interface VillageOption extends VillageRow {
+  district_name: string;
+}
+
+interface VillagesResponse {
+  villages: VillageOption[];
+}
+
+interface OperatorMutationResponse {
+  operator: PublicOperator;
+  one_time_credentials: {
+    magic_token: string | null;
+  };
+}
+
+function generateSixDigitPin(): string {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+export default function AdminOperatorsPage() {
+  const router = useRouter();
+
+  const [operators, setOperators] = useState<PublicOperator[]>([]);
+  const [villages, setVillages] = useState<VillageOption[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [feedback, setFeedback] = useState<{
+    variant: 'success' | 'error';
+    title: string;
+    message: string;
+  } | null>(null);
+
+  // Modal Tambah / Edit Operator
+  const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null);
+  const [editingOp, setEditingOp] = useState<PublicOperator | null>(null);
+  const [fullName, setFullName] = useState('');
+  const [villageId, setVillageId] = useState('');
+  const [operatorCode, setOperatorCode] = useState('');
+  const [pin, setPin] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [generateMagicLink, setGenerateMagicLink] = useState(true);
+
+  // Modal Rotasi Kredensial
+  const [rotatingOp, setRotatingOp] = useState<PublicOperator | null>(null);
+  const [rotPin, setRotPin] = useState('');
+  const [rotPassword, setRotPassword] = useState('');
+  const [rotMagicLink, setRotMagicLink] = useState(false);
+  const [rotRevokeSessions, setRotRevokeSessions] = useState(true);
+
+  // Modal One-Time Magic Link
+  const [oneTimeLinkInfo, setOneTimeLinkInfo] = useState<{
+    operatorName: string;
+    magicUrl: string;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  // Modal Hapus Operator
+  const [deletingOp, setDeletingOp] = useState<PublicOperator | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function init() {
+      try {
+        const [ops, villagesRes] = await Promise.all([
+          apiClient.get<PublicOperator[]>('/api/v1/admin/operators'),
+          apiClient.get<VillagesResponse>('/api/v1/admin/villages'),
+        ]);
+        if (!active) return;
+        setOperators(ops);
+        setVillages(villagesRes.villages);
+      } catch (err) {
+        if (!active) return;
+        if (err instanceof ApiClientError && (err.status === 401 || err.status === 403)) {
+          router.replace('/admin/login');
+          return;
+        }
+        setFeedback({
+          variant: 'error',
+          title: 'Gagal Memuat Data Operator',
+          message: err instanceof ApiClientError ? err.message : 'Tidak dapat menghubungi server.',
+        });
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    }
+    void init();
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  async function refreshOperators() {
+    const ops = await apiClient.get<PublicOperator[]>('/api/v1/admin/operators');
+    setOperators(ops);
+  }
+
+  const filteredOperators = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return operators;
+    return operators.filter(
+      (op) =>
+        op.full_name.toLowerCase().includes(q) ||
+        (op.operator_code?.toLowerCase().includes(q) ?? false) ||
+        (op.username?.toLowerCase().includes(q) ?? false) ||
+        (op.village_name?.toLowerCase().includes(q) ?? false),
+    );
+  }, [operators, searchQuery]);
+
+  function openCreateModal() {
+    setFormMode('create');
+    setEditingOp(null);
+    setFullName('');
+    setVillageId('');
+    setOperatorCode('');
+    setPin('');
+    setUsername('');
+    setPassword('');
+    setGenerateMagicLink(true);
+  }
+
+  function openEditModal(op: PublicOperator) {
+    setFormMode('edit');
+    setEditingOp(op);
+    setFullName(op.full_name);
+    setVillageId(op.village_id ?? '');
+    setOperatorCode(op.operator_code ?? '');
+    setUsername(op.username ?? '');
+    setPin('');
+    setPassword('');
+  }
+
+  function openRotateModal(op: PublicOperator) {
+    setRotatingOp(op);
+    setRotPin('');
+    setRotPassword('');
+    setRotMagicLink(true);
+    setRotRevokeSessions(true);
+  }
+
+  function showMagicLinkModal(operatorName: string, token: string) {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    setCopied(false);
+    setOneTimeLinkInfo({
+      operatorName,
+      magicUrl: `${origin}/operator/login?token=${encodeURIComponent(token)}`,
+    });
+  }
+
+  async function handleCopyMagicUrl() {
+    if (!oneTimeLinkInfo) return;
+    try {
+      await navigator.clipboard.writeText(oneTimeLinkInfo.magicUrl);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  async function handleSubmitOperator(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFeedback(null);
+
+    if (formMode === 'create') {
+      if ((operatorCode.trim() && !pin.trim()) || (!operatorCode.trim() && pin.trim())) {
+        setFeedback({
+          variant: 'error',
+          title: 'Input PIN Tidak Lengkap',
+          message: 'Isi Kode Operator dan PIN 6 digit secara berpasangan (atau kosongkan keduanya).',
+        });
+        return;
+      }
+      if ((username.trim() && !password) || (!username.trim() && password)) {
+        setFeedback({
+          variant: 'error',
+          title: 'Input Password Tidak Lengkap',
+          message: 'Isi Username dan Password secara berpasangan (atau kosongkan keduanya).',
+        });
+        return;
+      }
+    }
+
+    setIsSubmitting(true);
+    try {
+      if (formMode === 'create') {
+        const res = await apiClient.post<OperatorMutationResponse>('/api/v1/admin/operators', {
+          full_name: fullName.trim(),
+          village_id: villageId || null,
+          operator_code: operatorCode.trim() ? operatorCode.trim().toUpperCase() : null,
+          pin: pin.trim() || null,
+          username: username.trim() ? username.trim().toLowerCase() : null,
+          password: password || null,
+          generate_magic_link: generateMagicLink,
+        });
+        setFormMode(null);
+        await refreshOperators();
+        setFeedback({
+          variant: 'success',
+          title: 'Operator Ditambahkan',
+          message: `Akun ${res.operator.full_name} berhasil dibuat.`,
+        });
+        if (res.one_time_credentials.magic_token) {
+          showMagicLinkModal(res.operator.full_name, res.one_time_credentials.magic_token);
+        }
+      } else if (formMode === 'edit' && editingOp) {
+        const updated = await apiClient.patch<PublicOperator>(
+          `/api/v1/admin/operators/${editingOp.id}`,
+          {
+            full_name: fullName.trim(),
+            village_id: villageId || null,
+            operator_code: operatorCode.trim() ? operatorCode.trim().toUpperCase() : null,
+            username: username.trim() ? username.trim().toLowerCase() : null,
+          },
+        );
+        setFormMode(null);
+        await refreshOperators();
+        setFeedback({
+          variant: 'success',
+          title: 'Operator Diperbarui',
+          message: `Data ${updated.full_name} berhasil disimpan.`,
+        });
+      }
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        title: 'Gagal Menyimpan Operator',
+        message: err instanceof ApiClientError ? err.message : 'Terjadi kesalahan sistem.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleSubmitRotate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!rotatingOp) return;
+
+    setIsSubmitting(true);
+    setFeedback(null);
+    try {
+      const payload: {
+        new_pin?: string;
+        new_password?: string;
+        rotate_magic_link?: boolean;
+        revoke_sessions?: boolean;
+      } = {};
+
+      if (rotPin.trim()) payload.new_pin = rotPin.trim();
+      if (rotPassword) payload.new_password = rotPassword;
+      if (rotMagicLink) payload.rotate_magic_link = true;
+      if (rotRevokeSessions) payload.revoke_sessions = true;
+
+      const res = await apiClient.post<OperatorMutationResponse>(
+        `/api/v1/admin/operators/${rotatingOp.id}/rotate-credentials`,
+        payload,
+      );
+      setRotatingOp(null);
+      await refreshOperators();
+      setFeedback({
+        variant: 'success',
+        title: 'Kredensial Diperbarui',
+        message: `Kredensial ${res.operator.full_name} berhasil dirotasi & sesi lama dicabut.`,
+      });
+      if (res.one_time_credentials.magic_token) {
+        showMagicLinkModal(res.operator.full_name, res.one_time_credentials.magic_token);
+      }
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        title: 'Gagal Merotasi Kredensial',
+        message: err instanceof ApiClientError ? err.message : 'Terjadi kesalahan sistem.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleToggleActive(op: PublicOperator) {
+    setFeedback(null);
+    try {
+      await apiClient.patch<PublicOperator>(`/api/v1/admin/operators/${op.id}`, {
+        is_active: !op.is_active,
+      });
+      await refreshOperators();
+      setFeedback({
+        variant: 'success',
+        title: op.is_active ? 'Operator Dinonaktifkan' : 'Operator Diaktifkan',
+        message: `Akses ${op.full_name} telah ${op.is_active ? 'dinonaktifkan' : 'diaktifkan kembali'}.`,
+      });
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        title: 'Gagal Mengubah Status',
+        message: err instanceof ApiClientError ? err.message : 'Terjadi kesalahan sistem.',
+      });
+    }
+  }
+
+  async function handleUnlockOperator(op: PublicOperator) {
+    setFeedback(null);
+    try {
+      await apiClient.patch<PublicOperator>(`/api/v1/admin/operators/${op.id}`, {
+        unlock_account: true,
+      });
+      await refreshOperators();
+      setFeedback({
+        variant: 'success',
+        title: 'Kunci Akun Dibuka',
+        message: `Akun ${op.full_name} kini dapat mencoba masuk kembali.`,
+      });
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        title: 'Gagal Membuka Kunci',
+        message: err instanceof ApiClientError ? err.message : 'Terjadi kesalahan sistem.',
+      });
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (!deletingOp) return;
+    setIsSubmitting(true);
+    setFeedback(null);
+    try {
+      await apiClient.delete(`/api/v1/admin/operators/${deletingOp.id}`);
+      setFeedback({
+        variant: 'success',
+        title: 'Operator Dihapus',
+        message: `Akun ${deletingOp.full_name} berhasil dihapus.`,
+      });
+      setDeletingOp(null);
+      await refreshOperators();
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        title: 'Gagal Menghapus Operator',
+        message: err instanceof ApiClientError ? err.message : 'Terjadi kesalahan sistem.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC]">
+      <AdminNav />
+
+      <main className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-xl font-bold text-[#0F172A] sm:text-2xl">
+              Manajemen Akun &amp; Akses Operator
+            </h1>
+            <p className="mt-1 text-sm text-[#475569]">
+              Kelola operator lapangan beserta kredensial PIN, Username/Password, dan Link Khusus
+              Ber-Token.
+            </p>
+          </div>
+          <Button onClick={openCreateModal} className="w-full sm:w-auto">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Tambah Operator
+          </Button>
+        </div>
+
+        {feedback && (
+          <ToastBanner
+            variant={feedback.variant}
+            title={feedback.title}
+            message={feedback.message}
+            onDismiss={() => setFeedback(null)}
+          />
+        )}
+
+        <Card>
+          <CardHeader>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2">
+                <UserCheck className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
+                <div>
+                  <CardTitle>Daftar Operator ({filteredOperators.length})</CardTitle>
+                  <CardDescription>
+                    Cabut akses kapan saja atau terbitkan ulang tautan login khusus.
+                  </CardDescription>
+                </div>
+              </div>
+              <div className="relative w-full sm:w-72">
+                <Search
+                  className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  placeholder="Cari nama, kode, atau desa..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
+                />
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardContent>
+            {isLoading ? (
+              <div className="space-y-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <div key={i} className="h-24 animate-pulse rounded-xl bg-slate-100" />
+                ))}
+              </div>
+            ) : filteredOperators.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center">
+                <p className="text-sm text-[#475569]">Belum ada data operator yang cocok.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filteredOperators.map((op) => {
+                  const isLocked = op.locked_until !== null;
+
+                  return (
+                    <div
+                      key={op.id}
+                      className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs"
+                    >
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-base font-bold text-[#0F172A]">{op.full_name}</p>
+                            <Badge variant={op.is_active ? 'valid' : 'locked'}>
+                              {op.is_active ? 'Aktif' : 'Nonaktif'}
+                            </Badge>
+                            {isLocked && <Badge variant="locked">Terkunci Brute-Force</Badge>}
+                          </div>
+
+                          <p className="text-xs text-[#475569]">
+                            Wilayah:{' '}
+                            <strong className="text-[#0F172A]">
+                              {op.village_name ? `Desa ${op.village_name}` : 'Semua Desa (Lintas Wilayah)'}
+                            </strong>
+                          </p>
+
+                          <div className="flex flex-wrap gap-1.5 pt-0.5">
+                            <Badge variant={op.has_pin ? 'pending' : 'neutral'}>
+                              {op.has_pin ? `PIN (${op.operator_code ?? '-'})` : 'Tanpa PIN'}
+                            </Badge>
+                            <Badge variant={op.has_password ? 'pending' : 'neutral'}>
+                              {op.has_password ? `User (${op.username ?? '-'})` : 'Tanpa Password'}
+                            </Badge>
+                            <Badge variant={op.has_magic_link ? 'pending' : 'neutral'}>
+                              {op.has_magic_link ? 'Magic Link Aktif' : 'Tanpa Magic Link'}
+                            </Badge>
+                          </div>
+
+                          <p className="text-xs text-[#475569]">
+                            Login terakhir: {formatDateWita(op.last_login_at)}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          {isLocked && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleUnlockOperator(op)}
+                            >
+                              <LockOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                              Buka Kunci
+                            </Button>
+                          )}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openRotateModal(op)}
+                          >
+                            <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                            Rotasi / Link Baru
+                          </Button>
+                          <Button variant="outline" size="sm" onClick={() => openEditModal(op)}>
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            Edit
+                          </Button>
+                          <Button
+                            variant={op.is_active ? 'outline' : 'primary'}
+                            size="sm"
+                            onClick={() => handleToggleActive(op)}
+                          >
+                            {op.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setDeletingOp(op)}
+                            aria-label={`Hapus ${op.full_name}`}
+                            className="text-[#B91C1C] hover:bg-red-50 hover:text-[#B91C1C]"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </main>
+
+      {/* Modal Tambah / Edit Operator */}
+      <Modal
+        open={formMode !== null}
+        title={formMode === 'create' ? 'Tambah Operator Baru' : 'Edit Profil Operator'}
+        description={
+          formMode === 'create'
+            ? 'Isi kredensial sesuai mode akses yang ingin diberikan kepada operator.'
+            : 'Untuk mengubah PIN, Password, atau Magic Link, gunakan tombol Rotasi Kredensial.'
+        }
+        onClose={() => !isSubmitting && setFormMode(null)}
+      >
+        <form onSubmit={handleSubmitOperator} className="space-y-3.5">
+          <Input
+            label="Nama Lengkap Operator"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder="Contoh: Firman"
+            required
+          />
+
+          <div className="space-y-1.5">
+            <label htmlFor="op-village" className="block text-sm font-medium text-[#0F172A]">
+              Batasan Wilayah Desa
+            </label>
+            <select
+              id="op-village"
+              value={villageId}
+              onChange={(e) => setVillageId(e.target.value)}
+              className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
+            >
+              <option value="">Semua Desa (Operator Lintas Wilayah)</option>
+              {villages.map((v) => (
+                <option key={v.id} value={v.id}>
+                  Kec. {v.district_name} — {v.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              label="Kode Operator (untuk Mode PIN)"
+              value={operatorCode}
+              onChange={(e) => setOperatorCode(e.target.value.toUpperCase())}
+              placeholder="OP-LINGSAR-01"
+            />
+            {formMode === 'create' && (
+              <div className="space-y-1.5">
+                <Input
+                  label="PIN 6 Digit"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="123456"
+                />
+                <button
+                  type="button"
+                  onClick={() => setPin(generateSixDigitPin())}
+                  className="text-xs font-semibold text-[#0F766E] hover:underline"
+                >
+                  Acak 6 Digit PIN
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              label="Username (untuk Mode Password)"
+              value={username}
+              onChange={(e) => setUsername(e.target.value.toLowerCase())}
+              placeholder="firman.lingsar"
+            />
+            {formMode === 'create' && (
+              <Input
+                label="Password (Min. 6 Karakter)"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••"
+              />
+            )}
+          </div>
+
+          {formMode === 'create' && (
+            <label className="flex min-h-[40px] items-center gap-2.5 rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium text-[#0F172A]">
+              <input
+                type="checkbox"
+                checked={generateMagicLink}
+                onChange={(e) => setGenerateMagicLink(e.target.checked)}
+                className="h-4 w-4 accent-[#0F766E]"
+              />
+              Buat Link Khusus Ber-Token (Magic URL) otomatis
+            </label>
+          )}
+
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+            <Button variant="outline" onClick={() => setFormMode(null)} disabled={isSubmitting}>
+              Batal
+            </Button>
+            <Button type="submit" isLoading={isSubmitting}>
+              Simpan Operator
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal Rotasi Kredensial */}
+      <Modal
+        open={rotatingOp !== null}
+        title="Rotasi Kredensial & Cabut Sesi"
+        description={rotatingOp ? `Operator: ${rotatingOp.full_name}` : undefined}
+        onClose={() => !isSubmitting && setRotatingOp(null)}
+      >
+        <form onSubmit={handleSubmitRotate} className="space-y-3.5">
+          <div className="space-y-1.5">
+            <Input
+              label="PIN Baru 6 Digit (Kosongkan jika tidak diubah)"
+              inputMode="numeric"
+              maxLength={6}
+              value={rotPin}
+              onChange={(e) => setRotPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="••••••"
+            />
+            <button
+              type="button"
+              onClick={() => setRotPin(generateSixDigitPin())}
+              className="text-xs font-semibold text-[#0F766E] hover:underline"
+            >
+              Acak 6 Digit PIN Baru
+            </button>
+          </div>
+
+          <Input
+            label="Password Baru (Kosongkan jika tidak diubah)"
+            type="password"
+            value={rotPassword}
+            onChange={(e) => setRotPassword(e.target.value)}
+            placeholder="Minimal 6 karakter"
+          />
+
+          <label className="flex min-h-[40px] items-center gap-2.5 text-sm font-medium text-[#0F172A]">
+            <input
+              type="checkbox"
+              checked={rotMagicLink}
+              onChange={(e) => setRotMagicLink(e.target.checked)}
+              className="h-4 w-4 accent-[#0F766E]"
+            />
+            Terbitkan Link Khusus Ber-Token (Magic URL) baru
+          </label>
+
+          <label className="flex min-h-[40px] items-center gap-2.5 text-sm font-medium text-[#0F172A]">
+            <input
+              type="checkbox"
+              checked={rotRevokeSessions}
+              onChange={(e) => setRotRevokeSessions(e.target.checked)}
+              className="h-4 w-4 accent-[#0F766E]"
+            />
+            Cabut seluruh sesi login lama di perangkat HP
+          </label>
+
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+            <Button variant="outline" onClick={() => setRotatingOp(null)} disabled={isSubmitting}>
+              Batal
+            </Button>
+            <Button type="submit" isLoading={isSubmitting}>
+              Terapkan Rotasi
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal Tampil Sekali Link Khusus Ber-Token */}
+      <Modal
+        open={oneTimeLinkInfo !== null}
+        title="Link Khusus Operator Siap Dibagikan"
+        description="Salin tautan ini sekarang. Demi keamanan, token mentah tidak disimpan dan tidak dapat dilihat kembali setelah dialog ini ditutup."
+        onClose={() => setOneTimeLinkInfo(null)}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setOneTimeLinkInfo(null)}>
+              Tutup
+            </Button>
+            <Button onClick={handleCopyMagicUrl}>
+              {copied ? (
+                <>
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  Tersalin!
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4" aria-hidden="true" />
+                  Salin Link Khusus
+                </>
+              )}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-2">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-[#0F766E]">
+            <Link2 className="h-4 w-4" aria-hidden="true" />
+            Tautan akses untuk {oneTimeLinkInfo?.operatorName}
+          </p>
+          <div className="break-all rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-[#0F172A]">
+            {oneTimeLinkInfo?.magicUrl}
+          </div>
+        </div>
+      </Modal>
+
+      {/* Modal Konfirmasi Hapus Operator */}
+      <Modal
+        open={deletingOp !== null}
+        title="Hapus Akun Operator?"
+        description="Data suara TPS yang pernah diinput operator ini tetap aman tersimpan di arsip."
+        onClose={() => !isSubmitting && setDeletingOp(null)}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDeletingOp(null)} disabled={isSubmitting}>
+              Batal
+            </Button>
+            <Button variant="danger" onClick={handleConfirmDelete} isLoading={isSubmitting}>
+              Ya, Hapus Operator
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-[#475569]">
+          Anda yakin ingin menghapus akun operator{' '}
+          <strong className="text-[#0F172A]">{deletingOp?.full_name}</strong>?
+        </p>
+      </Modal>
+    </div>
+  );
+}

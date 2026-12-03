@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS public.villages (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     district_id UUID NOT NULL REFERENCES public.districts(id) ON DELETE RESTRICT,
     name VARCHAR(120) NOT NULL,
-    tps_count SMALLINT NOT NULL DEFAULT 1 CHECK (tps_count BETWEEN 1 AND 15),
+    tps_count SMALLINT NOT NULL DEFAULT 1 CHECK (tps_count BETWEEN 1 AND 20),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_villages_district_name UNIQUE (district_id, name)
@@ -91,7 +91,7 @@ CREATE TABLE IF NOT EXISTS public.operators (
 CREATE TABLE IF NOT EXISTS public.tps_submissions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     village_id UUID NOT NULL REFERENCES public.villages(id) ON DELETE RESTRICT,
-    tps_number SMALLINT NOT NULL CHECK (tps_number BETWEEN 1 AND 15),
+    tps_number SMALLINT NOT NULL CHECK (tps_number BETWEEN 1 AND 20),
     status VARCHAR(30) NOT NULL DEFAULT 'DRAFT'
         CHECK (status IN ('DRAFT', 'MENUNGGU_VERIFIKASI', 'TERVERIFIKASI')),
     c1_photo_path TEXT NULL,

@@ -16,7 +16,7 @@ Sistem Informasi Rekapitulasi Pilkades Lombok Barat dirancang menggunakan arsite
 
 ### 1.2 Sasaran Kualitas Utama (Quality Attributes / Non-Functional Drivers)
 - **Kinerja:** Waktu muat halaman rekap publik dan respons API input suara ditargetkan $\le 2\text{ detik}$ pada jaringan 4G standar dengan penempatan runtime serverless di region Singapura (`sin1`) serta kompresi gambar Form C1 di sisi klien sebelum unggah.
-- **Skalabilitas:** Mendukung penuh 77 desa, hingga 1.155 TPS (77 desa × maksimal 15 TPS), dan 300+ calon kepala desa beserta ratusan akses bersamaan (*concurrent*) pada hari penghitungan suara menggunakan *connection pooling* Supavisor (port `6543`).
+- **Skalabilitas:** Mendukung penuh 77 desa, hingga 1.540 TPS (77 desa × maksimal 20 TPS), dan 300+ calon kepala desa beserta ratusan akses bersamaan (*concurrent*) pada hari penghitungan suara menggunakan *connection pooling* Supavisor (port `6543`).
 - **Keamanan:** Penegakan *Row Level Security (RLS)* di seluruh tabel PostgreSQL, isolasi RBAC ketat antara Publik, Operator, dan Admin, pencegahan duplikasi TPS melalui *unique constraint*, serta proteksi file Form C1 di *private bucket* dengan validasi *Magic Bytes* dan *Signed URL*.
 - **Maintainability:** Pemisahan tegas antara *App Router Presentation/Route Handlers*, *Zod Validation Layer*, *Auth & Schedule Guard*, *Domain Services*, dan *Data Access Repositories*.
 

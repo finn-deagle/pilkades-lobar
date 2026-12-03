@@ -6,7 +6,7 @@ export const tpsNumberSchema = z
   .number()
   .int('Nomor TPS harus berupa bilangan bulat')
   .min(1, 'Nomor TPS minimal 1')
-  .max(15, 'Nomor TPS maksimal 15');
+  .max(20, 'Nomor TPS maksimal 20');
 
 export const votesSchema = z
   .number()

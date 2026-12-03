@@ -30,7 +30,7 @@ Sistem menerapkan prinsip *Least Privilege* dan *Fail-Closed* di sisi server unt
 | Modul / Sumber Daya | Operasi | Admin | Operator | Publik (Guest) |
 |---|---|:---:|:---:|:---:|
 | **Pengaturan Sistem (Jadwal, Mode Akses, Tutup)** | Read / Update / Close | ✅ | ❌ | ❌ |
-| **Master Desa, TPS (1–15) & Calon** | Create / Update / Delete / Import | ✅ | ❌ | ❌ |
+| **Master Desa, TPS (1–20) & Calon** | Create / Update / Delete / Import | ✅ | ❌ | ❌ |
 | | Read Daftar Desa & Calon | ✅ | ✅ | ✅ |
 | **Manajemen Kredensial Operator** | Create / Update / Rotate / Deactivate | ✅ | ❌ | ❌ |
 | **Input Suara TPS (`DRAFT`)** | Create / Update (UPSERT) | ✅ (via koreksi) | ✅ *(hanya saat Jadwal Terbuka & status bukan Final)* | ❌ |

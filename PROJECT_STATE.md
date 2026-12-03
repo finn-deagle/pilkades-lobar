@@ -28,9 +28,9 @@
 ---
 
 ## 3. PROGRES MODUL & TASK AKTIF (WORK IN PROGRESS)
-- **Modul Aktif:** Milestone 3 — Manajemen Operator (Stage 5)
-- **Task Aktif:** `TSK-IMP-022` (Modul Operators — Backend API) — Selesai, menunggu commit User
-- **Estimasi / Status Progres:** 11 / 18 Task selesai (~61% total rencana)
+- **Modul Aktif:** Milestone 3 — Selesai (4/4 Task)
+- **Task Aktif:** `TSK-IMP-023` (Modul Operators — Frontend UI) — Selesai, menunggu commit User
+- **Estimasi / Status Progres:** 12 / 18 Task selesai (~67% total rencana)
 
 ---
 
@@ -43,13 +43,15 @@
 - **2026-12-03:** Penyelesaian `TSK-IMP-020` (Backend API CRUD `/api/v1/admin/villages` dan `/candidates` dengan validasi `tps_count` 1–15, pencegahan nomor urut ganda, dan proteksi FK).
 - **2026-12-03:** Penyelesaian `TSK-IMP-021` (Halaman `/admin/master` responsif untuk manajemen 77 desa, atur `tps_count` 1–15, serta CRUD calon per desa).
 - **2026-12-03:** Penyelesaian `TSK-IMP-022` (Backend API CRUD `/api/v1/admin/operators` + `/rotate-credentials` dengan sanitasi hash, bcrypt cost 12, SHA-256 magic token, dan pencabutan sesi `token_version`).
+- **2026-12-03:** Penyelesaian `TSK-IMP-023` (Halaman `/admin/operators` untuk CRUD operator, rotasi PIN/Password/Magic Link, salin tautan sekali tampil, buka kunci, dan nonaktifkan akun) — **Milestone 3 Selesai**.
+- **2026-12-03:** Pembaruan batas maksimal jumlah TPS per desa dari 15 menjadi **20 TPS** pada migrasi DB (`20261203000002_increase_max_tps_to_20.sql`), validasi Zod, UI `/admin/master`, dan seluruh dokumen spesifikasi.
 
 ---
 
 ## 5. CATATAN KEPUTUSAN & KESEPAKATAN
 - **Model Akses Operator Fleksibel (Configurable Auth Mode):** Sistem mendukung 3 mode akses operator yang dapat dipilih/diaktifkan oleh Admin di Pengaturan Sistem tanpa konflik: (1) Username & Password, (2) Kode Akses / PIN Operator, dan (3) Link Khusus Ber-Token (Magic URL), disatukan melalui sesi cookie `pilkades_op_session` terverifikasi di server.
 - **Peran Pengguna:** 2 Peran utama (Admin dan Operator lapangan per Desa/TPS), ditambah akses baca publik untuk halaman rekapitulasi.
-- **Struktur TPS per Desa:** Maksimal 15 TPS per desa; setiap desa memiliki konfigurasi jumlah TPS masing-masing (1–15) dan kunci unik `(village_id, tps_number)` untuk menjamin nol duplikasi.
+- **Struktur TPS per Desa:** Maksimal 20 TPS per desa; setiap desa memiliki konfigurasi jumlah TPS masing-masing (1–20) dan kunci unik `(village_id, tps_number)` untuk menjamin nol duplikasi.
 - **Transparansi Status Rekap Publik:** Halaman rekap memisahkan tegas **Data Sementara (Belum Terverifikasi)** dan **Data Valid (Terverifikasi Admin)**.
 - **Paket Inti Monitoring & Notifikasi Verifikasi Admin:** Verification Inbox (FIFO + badge counter + *Auto-Next*), pembaruan live (Supabase Realtime + smart polling fallback 15s + toast & suara opsional), serta Papan Monitoring Matriks 77 Desa dengan 4 filter cepat dan kotak mini TPS.
 - **Granularitas Task Implementasi:** 18 Task Atomik (`TSK-IMP-001` s.d. `TSK-IMP-051`) dengan aturan ketat 1 Task = 1 Modul/Layer = 1 Commit = 1 Handoff.
@@ -62,5 +64,5 @@
 ---
 
 ## 7. LANGKAH BERIKUTNYA (NEXT STEPS)
-1. User melakukan commit `TSK-IMP-022` di GitHub Desktop.
-2. Melanjutkan eksekusi **`TSK-IMP-023`** (*Modul Operators — Frontend UI* untuk `/admin/operators` & fitur salin Magic Link 1x).
+1. User melakukan commit `TSK-IMP-023` di GitHub Desktop.
+2. Memulai **Milestone 4** dengan **`TSK-IMP-030`** (*Modul Tally Operator — Backend API*: input suara *live draft*, unggah C1 *magic bytes* ke bucket privat, dan submit final terkunci).

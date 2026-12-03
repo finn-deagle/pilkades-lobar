@@ -22,3 +22,7 @@ Format dokumen ini mengacu pada standar internasional [Keep a Changelog](https:/
 - Backend Modul Master Desa & Calon (`TSK-IMP-020`): API CRUD `/api/v1/admin/villages` (validasi `tps_count` 1–15) dan `/api/v1/admin/candidates` (pencegahan nomor urut ganda per desa & proteksi hapus data berelasi).
 - Frontend UI Modul Master Desa & Calon (`TSK-IMP-021`): halaman `/admin/master` untuk pencarian & filter 77 desa, pengaturan jumlah TPS 1–15 per desa, serta tambah/edit/hapus daftar calon per desa.
 - Backend Modul Operators (`TSK-IMP-022`): API CRUD `/api/v1/admin/operators` dan `/rotate-credentials` dengan sanitasi respons (tanpa membocorkan hash), hashing `bcrypt` cost 12, generasi token Magic Link `SHA-256`, serta pencabutan sesi instan via `token_version`.
+- Frontend UI Modul Operators (`TSK-IMP-023`): halaman `/admin/operators` untuk pembuatan & pengeditan operator, rotasi PIN/Password/Magic Link, modal salin Link Khusus sekali tampil, buka kunci brute-force, serta aktivasi/nonaktivasi akun.
+
+### Changed
+- Menaikkan batas maksimal jumlah TPS per desa dari 15 menjadi 20 TPS (`villages.tps_count` dan `tps_submissions.tps_number`) melalui migrasi SQL `20261203000002_increase_max_tps_to_20.sql`, validator Zod, UI `/admin/master`, dan seluruh dokumentasi proyek.

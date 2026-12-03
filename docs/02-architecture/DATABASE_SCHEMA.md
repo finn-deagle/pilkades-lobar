@@ -16,7 +16,7 @@ erDiagram
     DISTRICTS ||--o{ VILLAGES : "memiliki banyak desa"
     VILLAGES ||--o{ CANDIDATES : "memiliki banyak calon"
     VILLAGES ||--o{ OPERATORS : "menugaskan operator khusus desa"
-    VILLAGES ||--o{ TPS_SUBMISSIONS : "memiliki 1..15 TPS"
+    VILLAGES ||--o{ TPS_SUBMISSIONS : "memiliki 1..20 TPS"
     OPERATORS ||--o{ TPS_SUBMISSIONS : "menginput suara TPS"
     ADMIN_PROFILES ||--o{ TPS_SUBMISSIONS : "memverifikasi atau mengoreksi"
     ADMIN_PROFILES ||--o{ SYSTEM_SETTINGS : "mengatur atau menutup jadwal"
@@ -154,14 +154,14 @@ erDiagram
 | `updated_at` | `TIMESTAMPTZ` | No | `CURRENT_TIMESTAMP` | - | Waktu pembaruan terakhir (UTC) |
 
 ### 3.2 Tabel: `villages`
-- **Deskripsi:** Menyimpan daftar desa peserta Pilkades beserta jumlah TPS resmi per desa (1–15).
+- **Deskripsi:** Menyimpan daftar desa peserta Pilkades beserta jumlah TPS resmi per desa (1–20).
 
 | Nama Kolom | Tipe Data | Nullable | Default | Index / Key | Deskripsi |
 |---|---|---|---|---|---|
 | `id` | `UUID` | No | `gen_random_uuid()` | **PK** | Identifier unik desa |
 | `district_id` | `UUID` | No | - | **FK**, Index | Merujuk ke `districts.id` |
 | `name` | `VARCHAR(120)` | No | - | **UK komposit** | Nama desa (unik dalam 1 kecamatan) |
-| `tps_count` | `SMALLINT` | No | `1` | `CHECK (1..15)` | Jumlah TPS aktif pada desa (maksimal 15) |
+| `tps_count` | `SMALLINT` | No | `1` | `CHECK (1..20)` | Jumlah TPS aktif pada desa (maksimal 20) |
 | `created_at` | `TIMESTAMPTZ` | No | `CURRENT_TIMESTAMP` | - | Waktu pembuatan data (UTC) |
 | `updated_at` | `TIMESTAMPTZ` | No | `CURRENT_TIMESTAMP` | - | Waktu pembaruan terakhir (UTC) |
 
@@ -234,7 +234,7 @@ erDiagram
 |---|---|---|---|---|---|
 | `id` | `UUID` | No | `gen_random_uuid()` | **PK** | Identifier unik rekaman TPS |
 | `village_id` | `UUID` | No | - | **FK**, **UK komposit** | Merujuk ke `villages.id` |
-| `tps_number` | `SMALLINT` | No | - | **UK komposit**, `CHECK (1..15)` | Nomor TPS (unik bersama `village_id`) |
+| `tps_number` | `SMALLINT` | No | - | **UK komposit**, `CHECK (1..20)` | Nomor TPS (unik bersama `village_id`) |
 | `status` | `VARCHAR(30)` | No | `'DRAFT'` | Index, `CHECK IN ('DRAFT','MENUNGGU_VERIFIKASI','TERVERIFIKASI')` | Status siklus hidup rekap TPS |
 | `c1_photo_path` | `TEXT` | Yes | `NULL` | - | Path objek pada bucket privat `c1-evidences` |
 | `c1_uploaded_at` | `TIMESTAMPTZ` | Yes | `NULL` | - | Waktu terakhir unggah foto C1 (UTC) |
@@ -284,7 +284,7 @@ erDiagram
    - `verified_votes`: `SUM(votes) FILTER (WHERE status = 'TERVERIFIKASI')`
    - `provisional_votes`: `SUM(votes)` (mencakup `DRAFT`, `MENUNGGU_VERIFIKASI`, dan `TERVERIFIKASI`)
 2. **`v_village_progress_summary`:** Menghitung progres TPS per desa:
-   - `tps_count`: jumlah TPS resmi desa (`1..15`)
+   - `tps_count`: jumlah TPS resmi desa (`1..20`)
    - `draft_tps_count`, `pending_tps_count`, `verified_tps_count`
    - `is_final_valid`: `BOOLEAN` bernilai `TRUE` hanya jika `verified_tps_count = tps_count` dan `tps_count > 0`.
 

@@ -27,7 +27,7 @@ Kriteria penerimaan (*Acceptance Criteria*) dirumuskan dengan format *Gherkin* (
 - **Prioritas:** High
 - **Story:**  
   Sebagai **Admin**,  
-  Saya ingin **mengelola daftar desa beserta jumlah TPS masing-masing (1–15) dan daftar calon beserta nomor urutnya**,  
+  Saya ingin **mengelola daftar desa beserta jumlah TPS masing-masing (1–20) dan daftar calon beserta nomor urutnya**,  
   Agar **operator hanya dapat memilih desa, nomor TPS, dan calon yang valid sesuai data resmi**.
 - **Acceptance Criteria:**
   - **Skenario 1.1: Tambah/Atur Desa dan Jumlah TPS**

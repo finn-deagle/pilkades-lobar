@@ -185,11 +185,11 @@ export default function AdminMasterPage() {
   async function handleSubmitVillage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const tpsNum = Number.parseInt(villageFormTps, 10);
-    if (!Number.isInteger(tpsNum) || tpsNum < 1 || tpsNum > 15) {
+    if (!Number.isInteger(tpsNum) || tpsNum < 1 || tpsNum > 20) {
       setFeedback({
         variant: 'error',
         title: 'Jumlah TPS Tidak Valid',
-        message: 'Jumlah TPS harus berupa angka antara 1 sampai 15.',
+        message: 'Jumlah TPS harus berupa angka antara 1 sampai 20.',
       });
       return;
     }
@@ -345,7 +345,7 @@ export default function AdminMasterPage() {
               Master Desa, Jumlah TPS &amp; Calon
             </h1>
             <p className="mt-1 text-sm text-[#475569]">
-              Atur jumlah TPS per desa (1–15) serta kelola daftar calon kepala desa beserta nomor
+              Atur jumlah TPS per desa (1–20) serta kelola daftar calon kepala desa beserta nomor
               urutnya.
             </p>
           </div>
@@ -568,7 +568,7 @@ export default function AdminMasterPage() {
       <Modal
         open={villageModalMode !== null}
         title={villageModalMode === 'create' ? 'Tambah Desa Baru' : 'Edit Desa & Jumlah TPS'}
-        description="Jumlah TPS per desa dibatasi antara 1 sampai 15 TPS."
+        description="Jumlah TPS per desa dibatasi antara 1 sampai 20 TPS."
         onClose={() => !isSubmitting && setVillageModalMode(null)}
       >
         <form onSubmit={handleSubmitVillage} className="space-y-4">
@@ -602,11 +602,11 @@ export default function AdminMasterPage() {
           />
 
           <Input
-            label="Jumlah TPS Resmi (1–15)"
+            label="Jumlah TPS Resmi (1–20)"
             type="number"
             inputMode="numeric"
             min={1}
-            max={15}
+            max={20}
             value={villageFormTps}
             onChange={(e) => setVillageFormTps(e.target.value)}
             helperText="Operator hanya dapat memilih TPS 1 sampai jumlah TPS yang ditetapkan."

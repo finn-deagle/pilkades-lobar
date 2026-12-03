@@ -154,7 +154,7 @@
 #### 2.7 Daftar Desa & Status TPS untuk Operator
 - **Endpoint:** `GET /api/v1/operator/villages`
 - **Deskripsi:** Mengembalikan daftar desa yang boleh diakses Operator (1 desa jika `village_id` terikat, atau seluruh desa jika lintas desa) beserta calon dan daftar TPS (`1..tps_count`).
-- **Endpoint Detail TPS:** `GET /api/v1/operator/tps?village_id={uuid}&tps_number={1..15}`
+- **Endpoint Detail TPS:** `GET /api/v1/operator/tps?village_id={uuid}&tps_number={1..20}`
 - **Deskripsi:** Mengambil data suara saat ini, status TPS, preview C1 (signed URL sementara jika milik draft), dan status apakah form terkunci.
 - **HTTP Status Code:** `200 OK`, `401 Unauthorized`, `403 Forbidden`.
 
@@ -268,7 +268,7 @@
 ### Modul 5: Master Data, Operator, & Pengaturan Sistem (Admin)
 
 #### 2.15 Master Desa & Calon
-- `GET /api/v1/admin/villages` | `POST /api/v1/admin/villages` | `PATCH /api/v1/admin/villages/{id}` | `DELETE /api/v1/admin/villages/{id}` (validasi `tps_count` 1–15).
+- `GET /api/v1/admin/villages` | `POST /api/v1/admin/villages` | `PATCH /api/v1/admin/villages/{id}` | `DELETE /api/v1/admin/villages/{id}` (validasi `tps_count` 1–20).
 - `GET /api/v1/admin/candidates` | `POST /api/v1/admin/candidates` | `PATCH /api/v1/admin/candidates/{id}` | `DELETE /api/v1/admin/candidates/{id}` (validasi unik `ballot_number` per desa).
 - `POST /api/v1/admin/import/excel` — Mengimpor daftar desa dan calon awal dari format Excel (`daftar_desa`, `daftar_calon`) secara idempoten.
 

@@ -15,13 +15,13 @@
 Dokumen ini menetapkan spesifikasi kebutuhan perangkat lunak terperinci untuk **Sistem Informasi Rekapitulasi Pilkades Lombok Barat**. Dokumen ini menjadi acuan kontrak teknis untuk tahap arsitektur sistem (Stage 2), perencanaan implementasi (Stage 3), pembangunan fitur (Stage 5), dan pengujian jaminan mutu (Stage 6).
 
 ### 1.2 Ruang Lingkup Perangkat Lunak (Scope)
-Aplikasi web responsif (*mobile-first*) untuk manajemen data master Pilkades (Desa, TPS 1–15, Calon), pengaturan jadwal & mode akses Operator, penginputan suara per TPS (live *draft* dan final + unggah foto Form C1), verifikasi dan koreksi oleh Admin, serta rekapitulasi suara dan penentuan pemenang per desa untuk Admin dan Publik.
+Aplikasi web responsif (*mobile-first*) untuk manajemen data master Pilkades (Desa, TPS 1–20, Calon), pengaturan jadwal & mode akses Operator, penginputan suara per TPS (live *draft* dan final + unggah foto Form C1), verifikasi dan koreksi oleh Admin, serta rekapitulasi suara dan penentuan pemenang per desa untuk Admin dan Publik.
 
 ### 1.3 Definisi, Akronim, dan Singkatan (Definitions)
 | Akronim / Istilah | Definisi |
 |---|---|
 | **SRS** | *Software Requirements Specification* |
-| **TPS** | Tempat Pemungutan Suara (1 s.d. maksimal 15 per desa) |
+| **TPS** | Tempat Pemungutan Suara (1 s.d. maksimal 20 per desa) |
 | **Form C1** | Dokumen berita acara hasil penghitungan suara di TPS |
 | **WITA** | Waktu Indonesia Tengah (UTC+8), acuan zona waktu Kabupaten Lombok Barat |
 | **Draft** | Status input suara sementara oleh Operator yang masih dapat diperbarui sebelum Submit Final |
@@ -45,7 +45,7 @@ Bagian 2 menjelaskan gambaran umum produk, peran pengguna, batasan platform, dan
 Aplikasi web mandiri yang diakses melalui peramban ponsel maupun desktop, terhubung ke layanan basis data dan penyimpanan file terkelola.
 
 ### 2.2 Ringkasan Fungsi Utama (Product Functions)
-1. Pengelolaan Data Master (Kecamatan, Desa dengan jumlah TPS 1–15, Daftar Calon & Nomor Urut, serta impor awal dari data referensi).
+1. Pengelolaan Data Master (Kecamatan, Desa dengan jumlah TPS 1–20, Daftar Calon & Nomor Urut, serta impor awal dari data referensi).
 2. Pengaturan Sistem (Tanggal Pelaksanaan Pilkades, Penutupan Pelaksanaan Manual, dan Pemilihan Mode Akses Operator: Username/Password, PIN, atau Link Ber-Token).
 3. Manajemen Pengguna & Kredensial Operator.
 4. Input Suara Live (`DRAFT`) & Submit Final + Unggah Foto Form C1 oleh Operator (Anti-Duplikasi per Desa + TPS).
@@ -95,7 +95,7 @@ Aplikasi web mandiri yang diakses melalui peramban ponsel maupun desktop, terhub
 #### Modul 1: Manajemen Data Master & Pengguna
 | ID | Kebutuhan Fungsional | Prioritas | Input | Proses / Logika Sistem | Output / Respons | Kriteria Verifikasi |
 |---|---|---|---|---|---|---|
-| `SRS-FNC-001` | **Kelola Data Desa & Jumlah TPS** | Essential | Nama Kecamatan, Nama Desa, Jumlah TPS (1–15) | Admin menambah, mengubah, atau menghapus data desa; sistem memvalidasi jumlah TPS berada pada rentang 1 s.d. 15. | Data desa dan batas TPS tersimpan. | Desa dengan `jumlah_tps = 5` hanya memunculkan pilihan TPS 1 s.d. TPS 5 pada form input. |
+| `SRS-FNC-001` | **Kelola Data Desa & Jumlah TPS** | Essential | Nama Kecamatan, Nama Desa, Jumlah TPS (1–20) | Admin menambah, mengubah, atau menghapus data desa; sistem memvalidasi jumlah TPS berada pada rentang 1 s.d. 20. | Data desa dan batas TPS tersimpan. | Desa dengan `jumlah_tps = 5` hanya memunculkan pilihan TPS 1 s.d. TPS 5 pada form input. |
 | `SRS-FNC-002` | **Kelola Data Calon & Nomor Urut** | Essential | Desa, Nomor Urut, Nama Calon | Admin menambah, mengubah, atau menghapus calon per desa; sistem mencegah nomor urut ganda dalam satu desa. | Daftar calon terurut berdasarkan nomor urut per desa. | Calon tampil sesuai desa yang dipilih dan terurut 1, 2, 3, dst. |
 | `SRS-FNC-003` | **Kelola Kredensial Operator** | Essential | Nama Operator, Wilayah/Desa (opsional semua desa), Username/Password, Kode PIN, dan/atau Token Link | Admin membuat, mengaktifkan/menonaktifkan, atau mereset kredensial Operator sesuai mode akses yang didukung. | Akun/PIN/Link Khusus Operator siap digunakan. | Operator dapat masuk sesuai mode akses yang aktif dan teridentifikasi namanya pada log input. |
 
@@ -132,7 +132,7 @@ Aplikasi web mandiri yang diakses melalui peramban ponsel maupun desktop, terhub
 | ID | Kategori | Deskripsi Kebutuhan Terukur | Kriteria Verifikasi |
 |---|---|---|---|
 | `SRS-NFR-001` | **Performa / Latensi** | Pemuatan halaman rekap dan penyimpanan data suara TPS ditargetkan selesai dalam $\le 2\text{ detik}$ pada koneksi 4G standar. | Pengujian waktu respon API dan render halaman menggunakan DevTools / Lighthouse. |
-| `SRS-NFR-002` | **Skalabilitas Data** | Sistem mendukung minimal 77 desa, 1.155 TPS (77 × 15), dan 300+ calon secara konsisten tanpa degradasi query rekap. | Pengujian beban dengan data simulasi penuh 77 desa dan seluruh TPS. |
+| `SRS-NFR-002` | **Skalabilitas Data** | Sistem mendukung minimal 77 desa, 1.540 TPS (77 × 20), dan 300+ calon secara konsisten tanpa degradasi query rekap. | Pengujian beban dengan data simulasi penuh 77 desa dan seluruh TPS. |
 | `SRS-NFR-003` | **Keandalan & Anti-Duplikasi** | Pengiriman ganda akibat klik berulang (*double-tap*) atau jaringan lambat tidak boleh menciptakan baris TPS duplikat. | Uji kirim paralel / klik ganda pada form submit menghasilkan tetap 1 record unik `(desa_id, nomor_tps)`. |
 
 ---

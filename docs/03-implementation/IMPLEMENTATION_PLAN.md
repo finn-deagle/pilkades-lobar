@@ -63,7 +63,7 @@ Seluruh utilitas bersama ditempatkan di `src/shared/utils/` dan `src/shared/type
 4. **`magicBytes` (`src/shared/utils/magic-bytes.ts`)**
    - Utilitas server-only untuk memvalidasi *header byte* biner file unggahan (`JPEG`: `FF D8 FF`, `PNG`: `89 50 4E 47`, `WebP`: `RIFF...WEBP`) guna menutup celah *arbitrary file upload*.
 5. **`validators` (`src/shared/utils/validators.ts`)**
-   - Skema Zod reusable: `uuidSchema`, `tpsNumberSchema` (`z.number().int().min(1).max(15)`), dan `votesSchema` (`z.number().int().min(0).max(100000)`).
+   - Skema Zod reusable: `uuidSchema`, `tpsNumberSchema` (`z.number().int().min(1).max(20)`), dan `votesSchema` (`z.number().int().min(0).max(100000)`).
 
 ---
 
@@ -205,7 +205,7 @@ export async function POST(request: Request) {
 ### Milestone 3: Master Data & Manajemen Operator (Stage 5 — ~50 Menit)
 | Task ID | Modul & Layer | Est. | File yang Dibuat / Diubah | Dependensi | Target Git Commit (Conventional) | Kriteria Verifikasi |
 |---|---|---|---|---|---|---|
-| `TSK-IMP-020` | **Modul Master Desa & Calon** — Backend API | 15 mnt | `src/modules/master/{master.dto,master.repository,master.service}.ts`, `src/app/api/v1/admin/villages/**`, `src/app/api/v1/admin/candidates/**` | `TSK-IMP-010` | `feat(master): implement villages, tps count (1-15), and candidates crud api` | Validasi `tps_count` 1–15 dan pencegahan nomor urut ganda per desa lolos |
+| `TSK-IMP-020` | **Modul Master Desa & Calon** — Backend API | 15 mnt | `src/modules/master/{master.dto,master.repository,master.service}.ts`, `src/app/api/v1/admin/villages/**`, `src/app/api/v1/admin/candidates/**` | `TSK-IMP-010` | `feat(master): implement villages, tps count (1-20), and candidates crud api` | Validasi `tps_count` 1–20 dan pencegahan nomor urut ganda per desa lolos |
 | `TSK-IMP-021` | **Modul Master Desa & Calon** — Frontend UI | 15 mnt | `src/app/(admin)/admin/master/page.tsx` | `TSK-IMP-020` | `feat(master-ui): add admin master management page for villages and candidates` | Admin dapat cari desa, ubah jumlah TPS, dan tambah/edit calon per desa |
 | `TSK-IMP-022` | **Modul Operators** — Backend API | 10 mnt | `src/modules/operators/{operators.dto,operators.repository,operators.service}.ts`, `src/app/api/v1/admin/operators/**` | `TSK-IMP-010` | `feat(operators): implement operator crud and credential rotation api` | Password & PIN ter-hash `bcrypt`, Magic Link ter-hash `SHA-256` & rotasi menaikkan `token_version` |
 | `TSK-IMP-023` | **Modul Operators** — Frontend UI | 10 mnt | `src/app/(admin)/admin/operators/page.tsx` | `TSK-IMP-022` | `feat(operators-ui): build operator management and magic link copy screen` | Admin dapat membuat operator, menyalin PIN/Magic Link 1x, dan menonaktifkan akun |
