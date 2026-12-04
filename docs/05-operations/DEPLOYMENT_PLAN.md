@@ -10,7 +10,7 @@
 
 ## 1. TOPOLOGI PRODUKSI
 
-- **Frontend & Serverless API Routes:** Vercel Next.js `16.4.6` App Router pada region **`sin1`** (`vercel.json` membatasi API routes `memory: 1024 MB`, `maxDuration: 60s`).
+- **Frontend & Serverless API Routes:** Vercel Next.js `16.4.6` App Router pada region **`sin1`** (`vercel.json` mengatur `maxDuration: 60s`, dioptimalkan untuk **Vercel Hobby Plan** + **Supabase Free Plan** dengan cache publik `s-maxage=30` dan nol *egress* gambar C1 di halaman publik).
 - **Database, Auth, Storage & Realtime:** Supabase Cloud PostgreSQL 16 (`ap-southeast-1`), Connection Pooler Supavisor (`port 6543`, `?pgbouncer=true&sslmode=require`), Private Storage Bucket `c1-evidences`, serta Supabase Realtime Publication pada `public.tps_submissions`.
 - **Keamanan Transport & Header HTTP:** HTTPS/HSTS *enforced*, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, dan `Permissions-Policy: camera=(self), microphone=(), geolocation=()`.
 
@@ -26,8 +26,8 @@ Daftarkan seluruh variabel berikut melalui **Vercel Dashboard → Project Settin
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Publik | Kunci anonim Supabase untuk Auth client & Realtime subscription |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Rahasia Server** | Akses admin/server untuk bypass RLS terkontrol di Route Handler API |
 | `OPERATOR_SESSION_SECRET` | **Rahasia Server** | String acak minimal 32 karakter untuk signing JWT cookie `pilkades_op_session` |
-| `DATABASE_URL` | **Rahasia Server** | URI PostgreSQL lewat Supavisor Pooler port `6543` (`?pgbouncer=true&sslmode=require`) |
-| `DIRECT_URL` | **Rahasia Server** | URI koneksi langsung port `5432` untuk migrasi DDL CLI |
+| `DATABASE_URL` | *Opsional* | URI PostgreSQL lewat Supavisor Pooler port `6543` (hanya jika menjalankan CLI `psql`/`pg_dump`) |
+| `DIRECT_URL` | *Opsional* | URI koneksi langsung port `5432` (hanya untuk migrasi DDL CLI manual) |
 
 ---
 
@@ -47,14 +47,13 @@ Anda dapat men-deploy aplikasi **Pilkades Lobar** ke Vercel menggunakan **Cara 1
    - **Framework Preset:** `Next.js` (otomatis terdeteksi).
    - **Root Directory:** `./` *(biarkan default)*.
    - **Install Command / Build Command:** otomatis memakai `pnpm install` dan `pnpm build` *(Next.js + Turbopack; `vercel.json` otomatis mengatur region fungsi serverless ke **`sin1` Singapura**)*.
-4. **Masukkan Environment Variables (6 Variabel Wajib):**
+4. **Masukkan Environment Variables (4 Variabel Wajib):**
    Buka dropdown **Environment Variables**, lalu tambahkan satu per satu nilai dari `.env.local` Anda untuk **Production** & **Preview**:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `OPERATOR_SESSION_SECRET` *(minimal 32 karakter acak)*
-   - `DATABASE_URL` *(pastikan port **`6543`** Supavisor Pooler)*
-   - `DIRECT_URL` *(port `5432`)*
+   *(Catatan: `DATABASE_URL` dan `DIRECT_URL` bersifat opsional dan tidak wajib diisi di Vercel karena aplikasi memakai Supabase SDK HTTPS).*
 5. **Jalankan Deploy:**
    - Klik tombol **Deploy** dan tunggu proses build Next.js hingga muncul status **Ready** serta URL produksi (misal `https://pilkades-lobar.vercel.app`).
 6. **Hubungkan Custom Domain (Opsional):**
@@ -73,13 +72,11 @@ pnpm dlx vercel login
 # 2. Tautkan folder lokal dengan proyek Vercel (ikuti wizard interaktif)
 pnpm dlx vercel link
 
-# 3. Tambahkan 6 Environment Variables ke environment Production
+# 3. Tambahkan 4 Environment Variables wajib ke environment Production
 pnpm dlx vercel env add NEXT_PUBLIC_SUPABASE_URL production
 pnpm dlx vercel env add NEXT_PUBLIC_SUPABASE_ANON_KEY production
 pnpm dlx vercel env add SUPABASE_SERVICE_ROLE_KEY production
 pnpm dlx vercel env add OPERATOR_SESSION_SECRET production
-pnpm dlx vercel env add DATABASE_URL production
-pnpm dlx vercel env add DIRECT_URL production
 
 # 4. Deploy build preview terlebih dahulu untuk cek awal (opsional)
 pnpm dlx vercel

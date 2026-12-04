@@ -1,7 +1,7 @@
 import { RecapService } from '@/modules/recap/recap.service';
 import { jsonError, jsonSuccess } from '@/shared/utils/response';
 
-const PUBLIC_CACHE_HEADER = 'public, max-age=0, s-maxage=5, stale-while-revalidate=10';
+const PUBLIC_CACHE_HEADER = 'public, max-age=0, s-maxage=30, stale-while-revalidate=60';
 
 export async function GET() {
   try {

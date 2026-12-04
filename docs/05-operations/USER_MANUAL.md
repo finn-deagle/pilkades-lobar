@@ -36,7 +36,7 @@
 * [1. PENDAHULUAN & KONVENSI PANDUAN](#1-pendahuluan--konvensi-panduan)
 * [2. KONSEP OPERASIONAL & PERAN PENGGUNA](#2-konsep-operasional--peran-pengguna)
 * [3. PANDUAN TUGAS PENGGUNA (INSTRUCTIONAL MODE)](#3-panduan-tugas-pengguna-instructional-mode)
-  * [3.1 Publik: Memantau Rekapitulasi, Daftar Pemenang & Foto C1 Terverifikasi](#31-publik-memantau-rekapitulasi-daftar-pemenang--foto-c1-terverifikasi)
+  * [3.1 Publik: Memantau Rekapitulasi, Daftar Pemenang & Status TPS](#31-publik-memantau-rekapitulasi-daftar-pemenang--status-tps)
   * [3.2 Operator TPS: Login, Input Suara Live (Draft), Foto C1 & Submit Final](#32-operator-tps-login-input-suara-live-draft-foto-c1--submit-final)
   * [3.3 Admin: Pengaturan Jadwal WITA, Master Data & Akun Operator](#33-admin-pengaturan-jadwal-wita-master-data--akun-operator)
   * [3.4 Admin: Verifikasi Live FIFO, Filter Kecamatan & Matriks 77 Desa](#34-admin-verifikasi-live-fifo-filter-kecamatan--matriks-77-desa)
@@ -72,7 +72,7 @@ flowchart LR
 
 | Peran | Halaman Akses | Tugas Utama |
 |---|---|---|
-| **Publik / Masyarakat** | `/` dan `/desa/[id]` | Melihat progres kabupaten, daftar pemenang desa (**Valid** vs **Sementara**), grafik, status TPS, serta meninjau foto Form C1 untuk TPS berstatus `TERVERIFIKASI`. |
+| **Publik / Masyarakat** | `/` dan `/desa/[id]` | Melihat progres kabupaten, daftar pemenang desa (**Valid** vs **Sementara**), grafik, dan status pengisian per TPS tanpa informasi privat. |
 | **Operator TPS** | `/operator/login` dan `/operator` | Masuk sesuai mode aktif Admin (`PIN` / `Password` / `Magic Link`), mengisi angka suara live (`DRAFT`), mengunggah foto Form C1, dan melakukan `Submit Final`. |
 | **Admin Verifikator** | `/admin/login`, `/admin`, `/admin/master`, `/admin/operators`, `/admin/settings` | Mengatur jadwal WITA & mode akses, mengelola desa/calon/operator, memverifikasi & mengoreksi angka/foto C1 per kecamatan, memantau matriks 77 desa, dan menutup pelaksanaan. |
 
@@ -80,7 +80,7 @@ flowchart LR
 
 ## 3. PANDUAN TUGAS PENGGUNA (INSTRUCTIONAL MODE)
 
-### 3.1 Publik: Memantau Rekapitulasi, Daftar Pemenang & Foto C1 Terverifikasi
+### 3.1 Publik: Memantau Rekapitulasi, Daftar Pemenang & Status TPS
 
 1. Buka halaman utama aplikasi (`/`).
 2. Periksa **Banner Jadwal WITA** dan **4 Kartu KPI** di bagian atas:
@@ -88,8 +88,7 @@ flowchart LR
    * **Suara Sementara Masuk**: menjumlahkan seluruh suara yang sudah masuk (`DRAFT` + `MENUNGGU_VERIFIKASI` + `TERVERIFIKASI`).
 3. Gunakan kotak **Cari desa/kecamatan/calon**, dropdown **Filter Kecamatan**, atau tombol filter status (**Semua**, **Valid**, **Sementara**).
 4. Ketuk tab **Grafik Kecamatan** untuk melihat grafik progres per kecamatan, atau tetap pada **Daftar Pemenang**.
-5. Ketuk tombol **Lihat Grafik & Rincian TPS →** pada kartu desa untuk membuka halaman `/desa/[id]`.
-6. Pada halaman `/desa/[id]`, gulir ke bagian **Status Pengisian & Bukti Form C1 per TPS**. Pada TPS berstatus **Valid** (`TERVERIFIKASI`), ketuk tombol **Lihat Foto C1** untuk memperbesar (`Zoom +`) atau memutar (`Putar 90°`) foto bukti C1 secara *read-only*.
+5. Ketuk tombol **Lihat Grafik & Rincian TPS →** pada kartu desa untuk membuka halaman `/desa/[id]` guna melihat grafik per calon, persentase suara, dan status keterisian tiap TPS. *(Foto bukti Form C1 dijaga tetap privat hanya untuk pemeriksaan Admin guna menjaga privasi dan hemat bandwidth.)*
 
 ---
 
@@ -163,7 +162,7 @@ flowchart LR
 | **Belum Diisi / Kosong** | Abu-abu (`neutral`) | Operator belum menyimpan data maupun foto untuk TPS tersebut |
 | **Draft (Bisa Diubah)** | Kuning/Amber (`draft`) | Operator sudah menyimpan angka sementara (`provisional`); masih bebas diedit |
 | **Menunggu Verifikasi** | Biru (`pending`) | Operator sudah *Submit Final*; TPS terkunci bagi Operator, menunggu cek Admin |
-| **Terverifikasi (Valid)** | Hijau (`valid`) | Disetujui/dikoreksi Admin berdasarkan Form C1; masuk **Suara Valid** & foto C1 tampil publik |
+| **Terverifikasi (Valid)** | Hijau (`valid`) | Disetujui/dikoreksi Admin berdasarkan Form C1; resmi masuk **Suara Valid** |
 | **VALID (100%)** *(Desa)* | Hijau (`valid`) | Seluruh TPS (`1..tps_count`) di desa tersebut sudah `TERVERIFIKASI` |
 | **SEMENTARA** *(Desa)* | Kuning (`draft`) | Sudah ada data masuk, namun masih ada TPS belum `TERVERIFIKASI` |
 

@@ -198,13 +198,13 @@ export default function PublicRecapHomePage() {
     };
   }, [districtId, searchTerm, statusFilter]);
 
-  // Auto-refresh setiap 30 detik saat tab aktif
+  // Auto-refresh setiap 60 detik saat tab aktif (hemat beban DB)
   useEffect(() => {
     const intervalId = window.setInterval(() => {
       if (!document.hidden) {
         void fetchAllPublicData({ silent: true });
       }
-    }, 30_000);
+    }, 60_000);
 
     return () => window.clearInterval(intervalId);
   }, [fetchAllPublicData]);

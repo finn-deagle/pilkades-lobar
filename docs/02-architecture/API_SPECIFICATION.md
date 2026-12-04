@@ -145,7 +145,7 @@
 
 #### 2.6 Detail Rekap & Grafik per Desa
 - **Endpoint:** `GET /api/v1/public/villages/{villageId}/recap`
-- **Deskripsi:** Mengembalikan rekap suara per calon (dipisahkan `verified_votes` vs `provisional_votes`), status tiap TPS (`BELUM_DIISI | DRAFT | MENUNGGU_VERIFIKASI | TERVERIFIKASI`), serta `c1_signed_url` berdurasi 300 detik secara *read-only* khusus untuk TPS yang sudah diverifikasi Admin (`TERVERIFIKASI`) tanpa mengekspos path mentah storage atau identitas operator.
+- **Deskripsi:** Mengembalikan rekap suara per calon (dipisahkan `verified_votes` vs `provisional_votes`) dan status tiap TPS (`BELUM_DIISI | DRAFT | MENUNGGU_VERIFIKASI | TERVERIFIKASI`) dengan cache edge `s-maxage=30`, tanpa mengekspos foto Form C1 maupun identitas privat operator.
 - **HTTP Status Code:** `200 OK`, `404 Not Found`.
 
 ---

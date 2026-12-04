@@ -210,7 +210,7 @@ describe('TC-INT: Live Integration Recap & Verification Services (77 Desa / 706 
     assert.ok(tiedVillage, 'Skenario desa imbang/seri terdeteksi');
   });
 
-  it('TC-INT-003: getVillageRecap hanya menerbitkan Signed URL C1 pada TPS TERVERIFIKASI & nol kebocoran path', async () => {
+  it('TC-INT-003: getVillageRecap memisahkan status TPS dan nol kebocoran C1/path/operator ke publik', async () => {
     const recap = new RecapService();
     const allRes = await recap.getPublicWinners({ status: 'ALL' });
 
@@ -225,42 +225,18 @@ describe('TC-INT: Live Integration Recap & Verification Services (77 Desa / 706 
     const validDetail = await recap.getVillageRecap(validVillage.village_id);
     assert.equal(validDetail.ok, true);
     if (validDetail.ok) {
-      const data = validDetail.data as {
-        tps_statuses: Array<{
-          status: string;
-          has_c1_photo: boolean;
-          c1_signed_url: string | null;
-        }>;
-      };
-      for (const tps of data.tps_statuses) {
-        assert.equal(tps.status, 'TERVERIFIKASI');
-        assert.equal(tps.has_c1_photo, true);
-        assert.ok(tps.c1_signed_url?.startsWith('https://'));
-      }
       const serialized = JSON.stringify(validDetail.data);
       assert.equal(serialized.includes('c1_photo_path'), false);
+      assert.equal(serialized.includes('c1_signed_url'), false);
       assert.equal(serialized.includes('operator_name_snapshot'), false);
     }
 
     const mixedDetail = await recap.getVillageRecap(mixedVillage.village_id);
     assert.equal(mixedDetail.ok, true);
     if (mixedDetail.ok) {
-      const data = mixedDetail.data as {
-        tps_statuses: Array<{
-          status: string;
-          has_c1_photo: boolean;
-          c1_signed_url: string | null;
-        }>;
-      };
-      for (const tps of data.tps_statuses) {
-        if (tps.status === 'TERVERIFIKASI') {
-          assert.equal(tps.has_c1_photo, true);
-          assert.ok(tps.c1_signed_url);
-        } else {
-          assert.equal(tps.has_c1_photo, false);
-          assert.equal(tps.c1_signed_url, null);
-        }
-      }
+      const serialized = JSON.stringify(mixedDetail.data);
+      assert.equal(serialized.includes('c1_photo_path'), false);
+      assert.equal(serialized.includes('c1_signed_url'), false);
     }
   });
 

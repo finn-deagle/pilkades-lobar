@@ -16,7 +16,7 @@
 - **Portal Publik Transparan (`/` & `/desa/[id]`):**
   - Ringkasan progres kabupaten (10 Kecamatan, 77 Desa, 706 TPS, 300 Calon) dan status jadwal pelaksanaan WITA (`Asia/Makassar`).
   - Memisahkan tegas **Suara Valid (Terverifikasi Admin)** dan **Suara Sementara** (`DRAFT` + `MENUNGGU_VERIFIKASI` + `TERVERIFIKASI`).
-  - Grafik perbandingan suara per calon & progres kecamatan (Recharts), deteksi pemenang/imbang, serta pratinjau foto Form C1 *read-only* (Signed URL 300 detik) khusus untuk TPS berstatus `TERVERIFIKASI`.
+  - Grafik perbandingan suara per calon & progres kecamatan (Recharts), deteksi pemenang/imbang, serta status keterisian tiap TPS secara *read-only* (tanpa mengekspos foto Form C1 privat).
 - **Portal Operator Lapangan *Mobile-First* (`/operator/login` & `/operator`):**
   - Mendukung 3 metode login fleksibel yang diatur Admin: **Kode Operator + PIN 6 Digit**, **Username + Password**, atau **Magic Link Ber-Token** (auto-login).
   - Penugasan per TPS (`SINGLE_TPS`), penyimpanan draft *idempotent* berulang tanpa duplikasi `(village_id, tps_number)`, kompresi `<canvas>` di browser, penguncian jadwal WITA otomatis, dan penguncian permanen setelah **Submit Final**.
@@ -63,9 +63,8 @@ Dokumentasi arsitektur lengkap (C4 Model Level 1–3, ERD 3NF, kontrak OpenAPI, 
    NEXT_PUBLIC_SUPABASE_ANON_KEY="eyJhbGciOi..."
    SUPABASE_SERVICE_ROLE_KEY="eyJhbGciOi..."
    OPERATOR_SESSION_SECRET="minimal-32-karakter-acak-yang-aman"
-   DATABASE_URL="postgresql://postgres.[id]:[pass]@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true&sslmode=require"
-   DIRECT_URL="postgresql://postgres.[id]:[pass]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require"
    ```
+   *(Opsional untuk CLI `psql`/`pg_dump`: `DATABASE_URL` & `DIRECT_URL`.)*
 4. **Terapkan migrasi SQL di Supabase (`supabase/migrations/`):**
    Jalankan berurutan `20261203000001_initial_schema.sql`, `20261203000002_increase_max_tps_to_20.sql`, dan `20261203000003_operator_per_tps.sql`, lalu jalankan seeding master data:
    ```bash
