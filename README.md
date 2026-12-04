@@ -1,103 +1,108 @@
-# Pakem Framework
-> **Standardized AI-Driven Software Engineering Framework & Blueprint**  
-> *Standar Baku, Alur Tertib, Keamanan Kedap, Eksekusi AI Terarah.*
+# Sistem Informasi Rekapitulasi Pilkades Lombok Barat (`Pilkades Lobar v1.0.0`)
+
+> Aplikasi web *mobile-first* untuk input suara *live* per TPS (`1–20` TPS/desa), unggah bukti foto Form C1 terenkripsi, verifikasi berjenjang multi-Admin per kecamatan, penguncian jadwal WITA, serta dasbor rekapitulasi dan daftar pemenang **77 Desa** (706 TPS, 300 Calon) di Kabupaten Lombok Barat.
+
+[![Next.js](https://img.shields.io/badge/Next.js-16.4-black)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19.3-149ECA)](https://react.dev/)
+[![Supabase](https://img.shields.io/badge/Database-Supabase-3ECF8E)](https://supabase.com/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38BDF8)](https://tailwindcss.com/)
+[![Version](https://img.shields.io/badge/Release-v1.0.0-0F766E)](CHANGELOG.md)
 
 ---
 
-## 1. TENTANG PAKEM FRAMEWORK
+## 1. IKHTISAR SISTEM & FITUR UTAMA
 
-**Pakem Framework** adalah cetak biru (*blueprint*) dan sistem tata kelola rekayasa perangkat lunak berbasis AI yang dirancang untuk memastikan setiap proyek perangkat lunak dibangun secara **seragam, tertib, terdokumentasi rapi, dan memiliki benteng keamanan tingkat tinggi** sejak hari pertama.
-
-Istilah **"Pakem"** diambil dari bahasa Indonesia/Jawa yang bermakna **pedoman baku, patokan paten, atau aturan dasar yang tidak boleh dilanggar**. 
-
-Framework ini menjembatani kolaborasi antara:
-- **Project Owner (User):** Sebagai penentu visi bisnis, pembuat keputusan strategis, dan pereview akhir (*Reviewer & Approver*).
-- **AI Coding Agent (Antigravity):** Sebagai pelaksana teknis (*Planner & Executor*) yang menganalisis, merancang arsitektur, menyusun rencana kerja terstruktur, mengimplementasikan kode aman, dan mengaudit mutu.
-
----
-
-## 2. EMPAT PILAR UTAMA PAKEM FRAMEWORK
-
-```text
-┌────────────────────────────────────────────────────────────────────────┐
-│                        PAKEM FRAMEWORK ARCHITECTURE                    │
-├────────────────────────────────────────────────────────────────────────┤
-│ 1. Standar Rekayasa Formal      : IEEE 1233/830, ISO 42010, ISO 9241,  │
-│                                   IEEE 730, IEEE 829, IEEE 1063, 1219   │
-│ 2. Kepatuhan Hukum & Keamanan   : ISO 27001, BSSN No. 4/2021 (SPBE),    │
-│                                   UU PDP No. 27/2022, OWASP DevGuide   │
-│ 3. Pertahanan Taktis Anti-Bobol : MITRE CWE Top 25 (Anti-Webshell,     │
-│                                   Anti-Judi Online, Anti-IDOR/SSRF)    │
-│ 4. Eksekusi Modular Multi-Stack : Next.js, Laravel, Python, dll.       │
-└────────────────────────────────────────────────────────────────────────┘
-```
+### Fitur Kunci:
+- **Portal Publik Transparan (`/` & `/desa/[id]`):**
+  - Ringkasan progres kabupaten (10 Kecamatan, 77 Desa, 706 TPS, 300 Calon) dan status jadwal pelaksanaan WITA (`Asia/Makassar`).
+  - Memisahkan tegas **Suara Valid (Terverifikasi Admin)** dan **Suara Sementara** (`DRAFT` + `MENUNGGU_VERIFIKASI` + `TERVERIFIKASI`).
+  - Grafik perbandingan suara per calon & progres kecamatan (Recharts), deteksi pemenang/imbang, serta pratinjau foto Form C1 *read-only* (Signed URL 300 detik) khusus untuk TPS berstatus `TERVERIFIKASI`.
+- **Portal Operator Lapangan *Mobile-First* (`/operator/login` & `/operator`):**
+  - Mendukung 3 metode login fleksibel yang diatur Admin: **Kode Operator + PIN 6 Digit**, **Username + Password**, atau **Magic Link Ber-Token** (auto-login).
+  - Penugasan per TPS (`SINGLE_TPS`), penyimpanan draft *idempotent* berulang tanpa duplikasi `(village_id, tps_number)`, kompresi `<canvas>` di browser, penguncian jadwal WITA otomatis, dan penguncian permanen setelah **Submit Final**.
+- **Portal Admin & Verifikasi Live (`/admin`, `/admin/master`, `/admin/operators`, `/admin/settings`):**
+  - Antrean verifikasi FIFO *real-time* (Supabase Realtime + polling fallback 15 detik + notifikasi toast & suara *chime* opsional), **Filter Wilayah Kecamatan** untuk pembagian beban antar-Admin, *Auto-Next*, viewer Form C1 (zoom/putar/ganti foto), koreksi suara ber-audit log, serta **Papan Monitoring Matriks 77 Desa**.
+  - Pengelolaan data desa (`1–20` TPS/desa), calon, generator massal akun per TPS + template pesan WhatsApp/CSV, rotasi kredensial instan (`token_version`), dan penutupan pelaksanaan manual.
+- **Keamanan & Kepatuhan (OWASP / BSSN SPBE / UU PDP):**
+  - *Row Level Security (RLS)* di seluruh 9 tabel PostgreSQL, `Zod .strict()` di seluruh Route Handler API, bucket privat `c1-evidences` dengan validasi *magic bytes* + *re-encoding* server `sharp` (strip EXIF/GPS, anti-*polyglot*, anti-*image bomb*), *rate limit* upload 10x/10m, dan header keamanan HTTP ketat.
 
 ---
 
-## 3. SIKLUS HIDUP PENGEMBANGAN 7 TAHAP (7-STAGE SDLC)
+## 2. TECH STACK & ARSITEKTUR
 
-Setiap proyek yang dibangun menggunakan Pakem Framework wajib melewati 7 tahap berurutan dengan gerbang persetujuan (*Review Gates*):
+- **Framework Frontend & API Routes:** Next.js `16.4.6` (App Router, TypeScript `5.9`, Tailwind CSS `v4`, Recharts `v3`, `lucide-react`)
+- **Database, Auth, Realtime & Private Storage:** Supabase (`PostgreSQL 16+`, `@supabase/ssr`, Supavisor Connection Pooler port `6543`)
+- **Keamanan & Pengolahan Gambar:** `jose` (JWT Cookie HS256), `bcryptjs` (cost 12), `sharp` (`0.35.6` server-side re-encoding), `zod` (`v4`)
+- **Deployment Target:** Vercel (Region `sin1` — Singapura)
 
-```mermaid
-flowchart LR
-    S1["1. Discovery & SyRS/SRS"] --> S2["2. Architecture & UI/UX"]
-    S2 --> S3["3. Implementation Plan"]
-    S3 --> S4["4. Scaffolding & Setup"]
-    S4 --> S5["5. Feature Development"]
-    S5 --> S6["6. QA & SQA Audit"]
-    S6 --> S7["7. Release & Maintenance"]
-```
-
-| Tahap | Fokus Utama | Standar Acuan | Deliverable Resmi |
-|---|---|---|---|
-| **Stage 1: Discovery** | Penggalian visi sistem, spesifikasi kebutuhan, profil pengguna | IEEE 1233 (SyRS), IEEE 830 (SRS), ISO 9241-210 | `docs/01-planning/` (`SCOPE.md`, `REQUIREMENTS.md`, `CONTEXT_OF_USE.md`, `USER_STORIES.md`) |
-| **Stage 2: Architecture** | Desain teknis modular, skema 3NF, kontrak API, desain UI/UX, keamanan | ISO 42010, C4 Model, 3NF, OpenAPI 3.0, ISO 9241-110, NIST RBAC | `docs/02-architecture/` (`ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `API_SPECIFICATION.md`, `SECURITY_DESIGN.md`, `UI_UX_DESIGN.md`) |
-| **Stage 3: Planning** | Pemecahan task granular, Golden Code Templates, fungsi reusable | Reusable Utilities Blueprint | `docs/03-implementation/IMPLEMENTATION_PLAN.md` |
-| **Stage 4: Scaffolding** | Inisialisasi proyek, integrasi AI Agent dengan docs lokal, uji baseline | `KB/tech-stacks/[teknologi].md` | Baseline runnable app di `src/` (0 error) |
-| **Stage 5: Development** | Koding fitur bertahap, Server Actions, validasi Zod ketat | Defensive Coding & Clean Code | Kode aplikasi di `src/` |
-| **Stage 6: QA & Testing** | Pengujian fungsional, SQA audit, uji penetrasi mandiri 10 celah | IEEE 829, IEEE 730, OWASP, CWE Top 25 | `docs/04-quality/` (`TEST_PLAN.md`, `QA_REPORT.md`) |
-| **Stage 7: Release** | Panduan operasional, manual pengguna resmi, prosedur pemeliharaan | IEEE 1063 (User Manual), IEEE 1219 (Maintenance), ISO 12207 | `docs/05-operations/` (`OPERATIONS.md`, `USER_MANUAL.md`, `DEPLOYMENT_PLAN.md`), `CHANGELOG.md` |
+Dokumentasi arsitektur lengkap (C4 Model Level 1–3, ERD 3NF, kontrak OpenAPI, & keamanan) tersedia di [docs/02-architecture/ARCHITECTURE.md](docs/02-architecture/ARCHITECTURE.md).
 
 ---
 
-## 4. STRUKTUR DIREKTORI REPOSITORI
+## 3. PANDUAN INSTALASI LOKAL (LOCAL DEVELOPMENT)
 
-```text
-pakem-framework/
-│
-├── AGENTS.md                 # Aturan Master AI Coding Agent & Tata Kelola
-├── PROJECT_STATE.md          # Papan status aktif harian (Single Source of Truth)
-├── README.md                 # Gambaran umum & panduan framework ini
-├── CHANGELOG.md              # Catatan riwayat versi rilis
-│
-├── KB/                       # KNOWLEDGE BASE INDUK (3 PILAR)
-│   ├── standards/            # Standar rekayasa (IEEE 1233/830, ISO 42010, ISO 9241, IEEE 730/829/1063/1219)
-│   ├── security-compliance/  # Regulasi & keamanan (ISO 27001, BSSN SPBE, UU PDP, Buku Saku Mitigasi CWE/OWASP)
-│   └── tech-stacks/          # Panduan teknologi modular (nextjs.md, laravel.md, dll.)
-│
-├── docs/                     # ARSIP DOKUMENTASI RESMI PROYEK
-│   ├── 01-planning/          # Deliverable Stage 1
-│   ├── 02-architecture/      # Deliverable Stage 2
-│   ├── 03-implementation/    # Deliverable Stage 3
-│   ├── 04-quality/           # Deliverable Stage 6
-│   └── 05-operations/        # Deliverable Stage 7
-│
-├── .agents/                  # KUSTOMISASI ANTIGRAVITY AGENT
-│   ├── rules/                # Aturan otomatis agent per tahapan
-│   └── skills/               # SOP alur kerja & templat baku (resources/)
-│
-├── src/                      # Source code aplikasi (diisi pada Stage 4 & 5)
-├── tests/                    # Pengujian otomatis (unit, integration, e2e)
-└── scripts/                  # Skrip otomasi & deployment
-```
+### 3.1 Prasyarat
+- Node.js `v20.x` LTS atau lebih baru (diuji pada Node.js `v26`)
+- Package Manager: `pnpm`
+- Proyek **Supabase Cloud** aktif
+
+### 3.2 Langkah Instalasi
+1. **Clone repositori & masuk ke direktori proyek:**
+   ```bash
+   git clone <url-repositori-anda>
+   cd pilkades-lobar
+   ```
+2. **Pasang dependensi:**
+   ```bash
+   pnpm install
+   ```
+3. **Konfigurasi Environment Variables (`.env.local`):**
+   Salin `.env.example` menjadi `.env.local`, lalu isi nilai berikut:
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL="https://[project-id].supabase.co"
+   NEXT_PUBLIC_SUPABASE_ANON_KEY="eyJhbGciOi..."
+   SUPABASE_SERVICE_ROLE_KEY="eyJhbGciOi..."
+   OPERATOR_SESSION_SECRET="minimal-32-karakter-acak-yang-aman"
+   DATABASE_URL="postgresql://postgres.[id]:[pass]@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres?pgbouncer=true&sslmode=require"
+   DIRECT_URL="postgresql://postgres.[id]:[pass]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres?sslmode=require"
+   ```
+4. **Terapkan migrasi SQL di Supabase (`supabase/migrations/`):**
+   Jalankan berurutan `20261203000001_initial_schema.sql`, `20261203000002_increase_max_tps_to_20.sql`, dan `20261203000003_operator_per_tps.sql`, lalu jalankan seeding master data:
+   ```bash
+   pnpm db:seed
+   pnpm db:generate-operators
+   ```
+5. **Jalankan server pengembangan:**
+   ```bash
+   pnpm dev
+   ```
+   Buka [http://localhost:3000](http://localhost:3000).
 
 ---
 
-## 5. CARA MENGGUNAKAN PAKEM FRAMEWORK UNTUK PROYEK BARU
+## 4. DAFTAR SKRIP TERMINAL (CLI) YANG TERSEDIA
 
-1. **Salin Folder Induk:** Salin repositori ini ke folder baru untuk proyek Anda (misal: `my-awesome-app`).
-2. **Buka di Antigravity IDE:** Buka folder tersebut di Antigravity.
-3. **Mulai dari Stage 1:** Di kolom chat, sampaikan ide proyek Anda kepada Agent:  
-   *"Halo, saya ingin membuat sistem [nama aplikasi] menggunakan teknologi [Next.js / Laravel / Python]..."*
-4. **Ikuti Alur Bertahap:** Agent akan memandu Anda tahap demi tahap secara tertib sesuai pakem yang telah ditetapkan.
+| Perintah | Deskripsi |
+|---|---|
+| `pnpm dev` | Menjalankan server pengembangan lokal (`next dev`) |
+| `pnpm typecheck` | Memeriksa tipe TypeScript secara menyeluruh (`tsc --noEmit`) |
+| `pnpm lint` | Menjalankan audit kualitas kode (`eslint .`) |
+| `pnpm build` | Mengompilasi build produksi Next.js (`next build`) |
+| `pnpm start` | Menjalankan build produksi (`next start`) |
+| `pnpm audit --prod` | Memeriksa kerentanan keamanan paket produksi |
+| `pnpm db:seed` | Mengimpor/memperbarui 10 kecamatan, 77 desa, 300 calon dari `data/db_pilkades_2026.xlsx` |
+| `pnpm db:generate-operators` | Membuat akun Operator untuk seluruh 706 TPS & ekspor CSV ke `exports/` |
+| `pnpm qa:seed-demo` | Mengisi 8 desa skenario simulasi + foto C1 uji ke Supabase untuk presentasi |
+| `pnpm qa:reset-transactions` | *Dry-run* aman pengecekan data transaksi simulasi sebelum pembersihan |
+| `pnpm qa:reset-transactions -- --confirm` | **Pembersihan Pra-Hari-H:** Menghapus seluruh transaksi & foto uji tanpa menyentuh data master & 707 operator |
+| `pnpm test:qa` | Menjalankan 9 kasus uji otomatis unit, keamanan, dan integrasi live Supabase |
 
+---
+
+## 5. DOKUMENTASI PROYEK LENGKAP (STAGE 1 – STAGE 7)
+
+- **Stage 1 (Discovery & Requirements):** [REQUIREMENTS.md](docs/01-planning/REQUIREMENTS.md) | [SCOPE.md](docs/01-planning/SCOPE.md) | [USER_STORIES.md](docs/01-planning/USER_STORIES.md) | [CONTEXT_OF_USE.md](docs/01-planning/CONTEXT_OF_USE.md)
+- **Stage 2 (Architecture & UI/UX):** [ARCHITECTURE.md](docs/02-architecture/ARCHITECTURE.md) | [DATABASE_SCHEMA.md](docs/02-architecture/DATABASE_SCHEMA.md) | [API_SPECIFICATION.md](docs/02-architecture/API_SPECIFICATION.md) | [SECURITY_DESIGN.md](docs/02-architecture/SECURITY_DESIGN.md) | [UI_UX_DESIGN.md](docs/02-architecture/UI_UX_DESIGN.md)
+- **Stage 3 (Implementation Plan):** [IMPLEMENTATION_PLAN.md](docs/03-implementation/IMPLEMENTATION_PLAN.md)
+- **Stage 6 (QA & Testing):** [TEST_PLAN.md](docs/04-quality/TEST_PLAN.md) | [QA_REPORT.md](docs/04-quality/QA_REPORT.md)
+- **Stage 7 (Operations & Handover):** [DEPLOYMENT_PLAN.md](docs/05-operations/DEPLOYMENT_PLAN.md) | [OPERATIONS.md](docs/05-operations/OPERATIONS.md) | [USER_MANUAL.md](docs/05-operations/USER_MANUAL.md) | [CHANGELOG.md](CHANGELOG.md)

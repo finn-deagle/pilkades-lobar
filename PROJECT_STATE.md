@@ -1,9 +1,9 @@
 # Project State
 
 **Proyek:** Sistem Informasi Rekapitulasi Pilkades Lombok Barat (Pilkades Lobar)  
-**Terakhir Diperbarui:** 2026-12-03  
-**Stage Saat Ini:** Stage 5 - Feature Development  
-**Status Approval:** IN_PROGRESS  
+**Terakhir Diperbarui:** 2026-12-04  
+**Stage Saat Ini:** Stage 7 - Finalization, Handover & Release  
+**Status Approval:** RELEASED (v1.0.0)  
 
 ---
 
@@ -23,14 +23,14 @@
 | Stage 4 | Project Setup & Scaffolding | DONE | Baseline runnable project di `src/` | 2026-12-03 |
 | Stage 5 | Feature Development | DONE | Source code aplikasi di `src/` | 2026-12-03 |
 | Stage 6 | Quality Assurance & Testing | DONE | `docs/04-quality/TEST_PLAN.md`, `QA_REPORT.md`, `tests/qa-suite.ts`, `scripts/qa-*.ts` | 2026-12-03 |
-| Stage 7 | Finalization & Release | PENDING | `README.md`, `CHANGELOG.md`, `USER_MANUAL.md` | - |
+| Stage 7 | Finalization & Release | DONE | `README.md`, `CHANGELOG.md`, `DEPLOYMENT_PLAN.md`, `OPERATIONS.md`, `USER_MANUAL.md` | 2026-12-04 |
 
 ---
 
 ## 3. PROGRES MODUL & TASK AKTIF (WORK IN PROGRESS)
-- **Modul Aktif:** Stage 6 — Quality Assurance & Testing (**Selesai**)
-- **Task Aktif:** Penyusunan `TEST_PLAN.md`, skrip simulasi & reset aman, suite `tests/qa-suite.ts`, dan `QA_REPORT.md` (**GO FOR RELEASE**) — Menunggu Review Gate User ke Stage 7
-- **Estimasi / Status Progres:** Stage 1 s.d. Stage 6 selesai (siap Stage 7 Finalization & Release)
+- **Modul Aktif:** Stage 7 — Finalization, Handover & Release (**Selesai — `v1.0.0`**)
+- **Task Aktif:** Penyerahan rilis resmi `v1.0.0` (Seluruh Stage 1–7 Tuntas) — Menunggu Commit Akhir User
+- **Estimasi / Status Progres:** Stage 1 s.d. Stage 7 selesai 100% (`RELEASED v1.0.0`)
 
 ---
 
@@ -55,6 +55,7 @@
 - **2026-12-03:** Penyelesaian `TSK-IMP-051` (Frontend UI Mobile-First Modul Recap Publik: `/`, `/desa/[id]`, `RecapChart.tsx`) dengan kartu progres & daftar pemenang 77 desa, pemisahan jelas badge **Valid** vs **Sementara**, grafik Recharts kecamatan & per calon, serta status TPS per desa — **Milestone 5 & Stage 5 Selesai (18/18 Task)**.
 - **2026-12-03:** Penambahan fitur **Lihat Foto Form C1 Publik (*Read-Only*)** pada `/desa/[id]` & `/api/v1/public/villages/{id}/recap` menggunakan *batch Signed URL* 300 detik dari bucket privat `c1-evidences` khusus TPS berstatus `TERVERIFIKASI` (tanpa mengekspos path mentah atau identitas operator).
 - **2026-12-03:** Penyelesaian **Stage 6 (Quality Assurance & Testing)**: penyusunan [TEST_PLAN.md](docs/04-quality/TEST_PLAN.md) & [QA_REPORT.md](docs/04-quality/QA_REPORT.md), pembuatan skrip skenario simulasi presentasi (`pnpm qa:seed-demo`) & reset transaksi aman (`pnpm qa:reset-transactions`), eksekusi `9/9` kasus uji otomatis (`pnpm test:qa`), `typecheck`, `lint`, `build`, dan `pnpm audit --prod` (`0 vulnerabilities`) dengan rekomendasi **GO FOR RELEASE**.
+- **2026-12-04:** Penyelesaian **Stage 7 (Finalization, Handover & Release `v1.0.0`)**: penyusunan [DEPLOYMENT_PLAN.md](docs/05-operations/DEPLOYMENT_PLAN.md), [OPERATIONS.md](docs/05-operations/OPERATIONS.md) (IEEE 1219), dan [USER_MANUAL.md](docs/05-operations/USER_MANUAL.md) (IEEE 1063), pembaruan [README.md](README.md) resmi, bump versi `1.0.0` pada `package.json`, serta kompilasi rilis `CHANGELOG.md [1.0.0]`.
 
 ---
 
@@ -74,5 +75,5 @@
 ---
 
 ## 7. LANGKAH BERIKUTNYA (NEXT STEPS)
-1. User meninjau hasil Stage 6 ([TEST_PLAN.md](docs/04-quality/TEST_PLAN.md) & [QA_REPORT.md](docs/04-quality/QA_REPORT.md)), mencoba presentasi dengan data simulasi di `/`, `/desa/[id]`, & `/admin`, lalu melakukan commit perubahan Stage 6.
-2. Persetujuan User untuk memasuki **Stage 7 (Finalization, Handover & Release)**: menyusun `README.md`, `CHANGELOG.md` final, `DEPLOYMENT_PLAN.md`, `OPERATIONS.md`, dan `USER_MANUAL.md`.
+1. User melakukan commit akhir rilis `v1.0.0` di GitHub Desktop (serta opsional push & deploy ke Vercel produksi).
+2. Setelah selesai presentasi demo, jalankan `pnpm qa:reset-transactions -- --confirm` untuk membersihkan data transaksi simulasi sebelum hari pelaksanaan Pilkades.
