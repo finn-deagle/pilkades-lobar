@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -82,6 +82,35 @@ export default function VillageRecapDetailPage() {
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [chartMode, setChartMode] = useState<ChartMode>('compare');
+
+  const voteMargins = useMemo(() => {
+    if (!data || data.candidates.length < 2) {
+      return null;
+    }
+
+    const byVerified = [...data.candidates].sort(
+      (a, b) => b.verified_votes - a.verified_votes || a.ballot_number - b.ballot_number,
+    );
+    const byProvisional = [...data.candidates].sort(
+      (a, b) => b.provisional_votes - a.provisional_votes || a.ballot_number - b.ballot_number,
+    );
+
+    const vLeader = byVerified[0];
+    const vRunnerUp = byVerified[1];
+    const pLeader = byProvisional[0];
+    const pRunnerUp = byProvisional[1];
+
+    return {
+      hasVerified: vLeader.verified_votes > 0,
+      vLeader,
+      vRunnerUp,
+      vMargin: vLeader.verified_votes - vRunnerUp.verified_votes,
+      hasProvisional: pLeader.provisional_votes > 0,
+      pLeader,
+      pRunnerUp,
+      pMargin: pLeader.provisional_votes - pRunnerUp.provisional_votes,
+    };
+  }, [data]);
 
   const fetchVillageRecap = useCallback(
     async (opts?: { silent?: boolean }) => {
@@ -309,6 +338,24 @@ export default function VillageRecapDetailPage() {
                         Nomor Urut {data.leading_candidate.ballot_number} —{' '}
                         {data.leading_candidate.full_name}
                       </p>
+                      {voteMargins && (voteMargins.hasVerified || voteMargins.hasProvisional) && (
+                        <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold tabular-nums">
+                          {voteMargins.hasVerified && (
+                            <span className="text-[#15803D]">
+                              {voteMargins.vMargin === 0
+                                ? `Selisih Valid: Imbang (0 suara dgn No. ${voteMargins.vRunnerUp.ballot_number})`
+                                : `Selisih Valid: Unggul +${formatNumberID(voteMargins.vMargin)} suara dari No. ${voteMargins.vRunnerUp.ballot_number} (${voteMargins.vRunnerUp.full_name})`}
+                            </span>
+                          )}
+                          {data.data_status !== 'VALID' && voteMargins.hasProvisional && (
+                            <span className="text-[#B45309]">
+                              {voteMargins.pMargin === 0
+                                ? `Selisih Sementara: Imbang (0 suara dgn No. ${voteMargins.pRunnerUp.ballot_number})`
+                                : `Selisih Sementara: Unggul +${formatNumberID(voteMargins.pMargin)} suara dari No. ${voteMargins.pRunnerUp.ballot_number} (${voteMargins.pRunnerUp.full_name})`}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                     <div className="flex gap-4 text-sm tabular-nums">
                       <div>
@@ -423,6 +470,29 @@ export default function VillageRecapDetailPage() {
                         </div>
                       </div>
                     </div>
+
+                    {voteMargins && (voteMargins.hasVerified || voteMargins.hasProvisional) && (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-200/80 pt-2 text-[11px] font-semibold tabular-nums">
+                        {voteMargins.hasVerified && (
+                          <span className="text-[#15803D]">
+                            {candidate.candidate_id === voteMargins.vLeader.candidate_id
+                              ? voteMargins.vMargin === 0
+                                ? 'Selisih Valid: Imbang (0)'
+                                : `Selisih Valid: Unggul +${formatNumberID(voteMargins.vMargin)} dari #2`
+                              : `Selisih Valid: -${formatNumberID(voteMargins.vLeader.verified_votes - candidate.verified_votes)} dari #1`}
+                          </span>
+                        )}
+                        {voteMargins.hasProvisional && (
+                          <span className="text-[#B45309]">
+                            {candidate.candidate_id === voteMargins.pLeader.candidate_id
+                              ? voteMargins.pMargin === 0
+                                ? 'Selisih Sementara: Imbang (0)'
+                                : `Selisih Sementara: Unggul +${formatNumberID(voteMargins.pMargin)} dari #2`
+                              : `Selisih Sementara: -${formatNumberID(voteMargins.pLeader.provisional_votes - candidate.provisional_votes)} dari #1`}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
               </CardContent>
