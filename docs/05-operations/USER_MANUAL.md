@@ -128,7 +128,7 @@ flowchart LR
 
 1. **Masuk Admin:** Buka `/admin/login`, masukkan email & password Admin.
 2. **Pengaturan Jadwal & Mode Akses (`/admin/settings`):**
-   * Tetapkan **Tanggal Pelaksanaan (WITA)** (`YYYY-MM-DD`).
+   * Tetapkan **Tanggal Pelaksanaan (WITA)** (`YYYY-MM-DD`) dan **Jam Mulai Penghitungan Suara (WITA)** (`HH:MM`, default pukul `14:00` WITA / jam 2 siang). Penginputan Operator baru terbuka pada tanggal tersebut setelah waktu server WITA mencapai jam mulai yang ditetapkan.
    * Pilih **Mode Akses Operator** (`Kode PIN`, `Password`, `Token Magic Link`, atau `Izinkan Ketiganya`).
 
    > 🚫 **WARNING (PENUTUPAN MANUAL):**

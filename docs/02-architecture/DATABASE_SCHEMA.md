@@ -62,6 +62,7 @@ erDiagram
         uuid id PK
         boolean singleton_key UK
         date election_date
+        varchar election_start_time
         boolean is_manually_closed
         timestamptz closed_at
         uuid closed_by FK
@@ -192,13 +193,14 @@ erDiagram
 | `updated_at` | `TIMESTAMPTZ` | No | `CURRENT_TIMESTAMP` | - | Waktu pembaruan terakhir (UTC) |
 
 ### 3.5 Tabel: `system_settings`
-- **Deskripsi:** Konfigurasi tunggal (*singleton*) untuk tanggal pelaksanaan Pilkades, status penutupan manual, dan mode akses Operator yang sedang aktif.
+- **Deskripsi:** Konfigurasi tunggal (*singleton*) untuk tanggal & jam mulai pelaksanaan Pilkades (WITA), status penutupan manual, dan mode akses Operator yang sedang aktif.
 
 | Nama Kolom | Tipe Data | Nullable | Default | Index / Key | Deskripsi |
 |---|---|---|---|---|---|
 | `id` | `UUID` | No | `gen_random_uuid()` | **PK** | Identifier pengaturan |
 | `singleton_key` | `BOOLEAN` | No | `TRUE` | **UK**, `CHECK (singleton_key = TRUE)` | Menjamin tepat 1 baris konfigurasi aktif |
 | `election_date` | `DATE` | Yes | `NULL` | - | Tanggal pelaksanaan Pilkades acuan WITA |
+| `election_start_time` | `VARCHAR(5)` | No | `'14:00'` | `CHECK (HH:MM)` | Jam mulai penghitungan suara acuan WITA (default `14:00`) |
 | `is_manually_closed` | `BOOLEAN` | No | `FALSE` | - | Status kunci manual oleh Admin |
 | `closed_at` | `TIMESTAMPTZ` | Yes | `NULL` | - | Waktu penutupan manual (UTC) |
 | `closed_by` | `UUID` | Yes | `NULL` | **FK**, Index | Merujuk ke `admin_profiles.id` |

@@ -209,7 +209,8 @@ function OperatorLoginContent() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475569]">
                   <CalendarClock className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
-                  Jadwal: {formatShortDateID(schedule.election_date)} (WITA)
+                  Jadwal: {formatShortDateID(schedule.election_date)} • Mulai{' '}
+                  {schedule.election_start_time} WITA
                 </span>
                 <Badge variant={schedule.is_open ? 'valid' : 'locked'}>
                   {schedule.is_open ? 'INPUT SEDANG DIBUKA' : 'INPUT TERKUNCI'}

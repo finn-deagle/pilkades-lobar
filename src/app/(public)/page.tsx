@@ -349,7 +349,8 @@ export default function PublicRecapHomePage() {
               <CalendarClock className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
               <div className="text-xs sm:text-sm">
                 <span className="font-bold text-[#0F172A]">
-                  Jadwal Pelaksanaan: {formatShortDateID(summary.schedule_status.election_date)} (WITA)
+                  Jadwal Pelaksanaan: {formatShortDateID(summary.schedule_status.election_date)} • Mulai{' '}
+                  {summary.schedule_status.election_start_time} WITA
                 </span>
                 <p className="text-[11px] text-[#475569]">
                   Pembaruan terakhir: {formatDateWita(summary.last_updated_at)}

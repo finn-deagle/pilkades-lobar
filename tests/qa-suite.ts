@@ -42,14 +42,21 @@ import {
   SubmitTpsSchema,
   UpsertDraftSchema,
 } from '@/modules/tally/tally.dto';
+import { UpdateSettingsSchema } from '@/modules/settings/settings.dto';
 import {
   CorrectSubmissionSchema,
   ListVerificationsQuerySchema,
 } from '@/modules/verification/verification.dto';
 import { VerificationService } from '@/modules/verification/verification.service';
-import { formatNumberID, formatPercent, getTodayDateWita } from '@/shared/utils/formatters';
+import {
+  formatNumberID,
+  formatPercent,
+  getCurrentTimeWita,
+  getTodayDateWita,
+} from '@/shared/utils/formatters';
 import { detectImageFromMagicBytes } from '@/shared/utils/magic-bytes';
-import { tpsNumberSchema, votesSchema } from '@/shared/utils/validators';
+import { evaluateScheduleStatus } from '@/shared/utils/schedule';
+import { timeHmSchema, tpsNumberSchema, votesSchema } from '@/shared/utils/validators';
 
 describe('TC-SEC: File Upload & Polyglot Hardening', () => {
   it('TC-SEC-001: memvalidasi magic bytes JPEG/PNG/WebP dan menolak PHP/SVG/HTML', () => {
@@ -139,6 +146,17 @@ describe('TC-VAL & TC-AUTH: Zod Strict Validators, Formatters & JWT Tamper Check
       assert.equal(verifQuery.data.status, 'MENUNGGU_VERIFIKASI');
       assert.equal(verifQuery.data.sort, 'oldest_first');
     }
+
+    assert.equal(timeHmSchema.safeParse('14:00').success, true);
+    assert.equal(timeHmSchema.safeParse('00:00').success, true);
+    assert.equal(timeHmSchema.safeParse('23:59').success, true);
+    assert.equal(timeHmSchema.safeParse('24:00').success, false);
+    assert.equal(timeHmSchema.safeParse('14:60').success, false);
+    assert.equal(
+      UpdateSettingsSchema.safeParse({ election_date: '2026-12-06', election_start_time: '14:00' })
+        .success,
+      true,
+    );
   });
 
   it('TC-AUTH-001: JWT Operator menyimpan village_id + tps_number dan menolak token termodifikasi', async () => {
@@ -163,11 +181,38 @@ describe('TC-VAL & TC-AUTH: Zod Strict Validators, Formatters & JWT Tamper Check
     assert.equal(rejected, null);
   });
 
-  it('TC-UTIL-001: formatters angka Indonesia dan kalender WITA konsisten', () => {
+  it('TC-UTIL-001: formatters angka Indonesia, kalender WITA & jendela jam mulai konsisten', () => {
     assert.match(getTodayDateWita(), /^\d{4}-\d{2}-\d{2}$/);
+    assert.match(getCurrentTimeWita(), /^([01]\d|2[0-3]):[0-5]\d$/);
     assert.equal(formatNumberID(12500), '12.500');
     assert.equal(formatPercent(25, 100), '25,0%');
     assert.equal(formatPercent(10, 0), '0,0%');
+
+    const beforeStart = evaluateScheduleStatus({
+      electionDate: '2026-12-06',
+      electionStartTime: '14:00',
+      isManuallyClosed: false,
+      now: new Date('2026-12-06T05:59:00Z'), // 13:59 WITA
+    });
+    assert.equal(beforeStart.is_open, false);
+    assert.equal(beforeStart.current_time_wita, '13:59');
+
+    const atStart = evaluateScheduleStatus({
+      electionDate: '2026-12-06',
+      electionStartTime: '14:00',
+      isManuallyClosed: false,
+      now: new Date('2026-12-06T06:00:00Z'), // 14:00 WITA
+    });
+    assert.equal(atStart.is_open, true);
+    assert.equal(atStart.current_time_wita, '14:00');
+
+    const manualClosed = evaluateScheduleStatus({
+      electionDate: '2026-12-06',
+      electionStartTime: '14:00',
+      isManuallyClosed: true,
+      now: new Date('2026-12-06T07:00:00Z'), // 15:00 WITA
+    });
+    assert.equal(manualClosed.is_open, false);
   });
 });
 

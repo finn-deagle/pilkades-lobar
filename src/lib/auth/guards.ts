@@ -8,8 +8,12 @@ import {
 } from '@/lib/auth/operator-session';
 import type { OperatorAuthMode, ScheduleStatus } from '@/shared/types/api';
 import type { AdminProfileRow, OperatorRow, SystemSettingsRow } from '@/shared/types/database';
-import { getTodayDateWita } from '@/shared/utils/formatters';
 import { jsonError } from '@/shared/utils/response';
+import {
+  DEFAULT_ELECTION_START_TIME,
+  evaluateScheduleStatus,
+  normalizeTimeHm,
+} from '@/shared/utils/schedule';
 
 export interface SystemScheduleContext {
   settings: SystemSettingsRow | null;
@@ -25,46 +29,31 @@ export async function getSystemScheduleContext(): Promise<SystemScheduleContext>
     .eq('singleton_key', true)
     .maybeSingle<SystemSettingsRow>();
 
-  const todayWita = getTodayDateWita();
-
   if (!data) {
     return {
       settings: null,
       operator_auth_mode: 'PIN',
-      schedule: {
-        is_open: false,
-        election_date: null,
-        is_manually_closed: false,
-        today_wita: todayWita,
-        reason: 'Pengaturan jadwal pelaksanaan belum dikonfigurasi oleh Admin.',
-      },
+      schedule: evaluateScheduleStatus({
+        electionDate: null,
+        electionStartTime: DEFAULT_ELECTION_START_TIME,
+        isManuallyClosed: false,
+      }),
     };
   }
 
-  let isOpen = true;
-  let reason: string | undefined;
-
-  if (data.is_manually_closed) {
-    isOpen = false;
-    reason = 'Masa penginputan telah ditutup oleh Admin.';
-  } else if (!data.election_date) {
-    isOpen = false;
-    reason = 'Tanggal pelaksanaan Pilkades belum ditetapkan oleh Admin.';
-  } else if (data.election_date !== todayWita) {
-    isOpen = false;
-    reason = `Penginputan hanya dibuka pada tanggal pelaksanaan (${data.election_date} WITA).`;
-  }
+  const normalizedSettings: SystemSettingsRow = {
+    ...data,
+    election_start_time: normalizeTimeHm(data.election_start_time),
+  };
 
   return {
-    settings: data,
-    operator_auth_mode: data.operator_auth_mode,
-    schedule: {
-      is_open: isOpen,
-      election_date: data.election_date,
-      is_manually_closed: data.is_manually_closed,
-      today_wita: todayWita,
-      reason,
-    },
+    settings: normalizedSettings,
+    operator_auth_mode: normalizedSettings.operator_auth_mode,
+    schedule: evaluateScheduleStatus({
+      electionDate: normalizedSettings.election_date,
+      electionStartTime: normalizedSettings.election_start_time,
+      isManuallyClosed: normalizedSettings.is_manually_closed,
+    }),
   };
 }
 

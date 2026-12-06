@@ -731,8 +731,8 @@ export default function OperatorTallyPage() {
             </p>
             <p className="mt-0.5 opacity-90">
               {schedule.is_open
-                ? `Tanggal Pelaksanaan: ${formatShortDateID(schedule.election_date)} (WITA)`
-                : schedule.reason ?? `Hari ini (${formatShortDateID(schedule.today_wita)}) di luar jadwal penginputan.`}
+                ? `Tanggal Pelaksanaan: ${formatShortDateID(schedule.election_date)} • Mulai ${schedule.election_start_time} WITA`
+                : schedule.reason ?? `Hari ini (${formatShortDateID(schedule.today_wita)} ${schedule.current_time_wita} WITA) di luar jadwal penginputan.`}
             </p>
           </div>
         </div>

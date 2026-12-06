@@ -1,11 +1,12 @@
 import { z } from 'zod';
-import { dateYmdSchema } from '@/shared/utils/validators';
+import { dateYmdSchema, timeHmSchema } from '@/shared/utils/validators';
 
 export const OperatorAuthModeSchema = z.enum(['PASSWORD', 'PIN', 'MAGIC_LINK', 'ALL']);
 
 export const UpdateSettingsSchema = z
   .object({
     election_date: dateYmdSchema.nullable().optional(),
+    election_start_time: timeHmSchema.optional(),
     operator_auth_mode: OperatorAuthModeSchema.optional(),
     is_manually_closed: z.boolean().optional(),
   })
@@ -13,6 +14,7 @@ export const UpdateSettingsSchema = z
   .refine(
     (val) =>
       val.election_date !== undefined ||
+      val.election_start_time !== undefined ||
       val.operator_auth_mode !== undefined ||
       val.is_manually_closed !== undefined,
     { message: 'Minimal satu pengaturan wajib dikirim untuk diperbarui.' },

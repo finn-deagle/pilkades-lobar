@@ -46,7 +46,9 @@ export type OperatorAuthMode = 'PASSWORD' | 'PIN' | 'MAGIC_LINK' | 'ALL';
 export interface ScheduleStatus {
   is_open: boolean;
   election_date: string | null;
+  election_start_time: string;
   is_manually_closed: boolean;
   today_wita: string;
+  current_time_wita: string;
   reason?: string;
 }

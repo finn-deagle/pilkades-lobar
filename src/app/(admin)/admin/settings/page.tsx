@@ -52,6 +52,7 @@ export default function AdminSettingsPage() {
   const router = useRouter();
   const [data, setData] = useState<SettingsPayload | null>(null);
   const [electionDate, setElectionDate] = useState('');
+  const [electionStartTime, setElectionStartTime] = useState('14:00');
   const [authMode, setAuthMode] = useState<OperatorAuthMode>('PIN');
 
   const [isLoading, setIsLoading] = useState(true);
@@ -75,6 +76,7 @@ export default function AdminSettingsPage() {
         if (!active) return;
         setData(payload);
         setElectionDate(payload.settings.election_date ?? payload.schedule_status.today_wita);
+        setElectionStartTime(payload.settings.election_start_time ?? '14:00');
         setAuthMode(payload.settings.operator_auth_mode);
       } catch (err) {
         if (!active) return;
@@ -106,13 +108,15 @@ export default function AdminSettingsPage() {
     try {
       const updated = await apiClient.patch<SettingsPayload>('/api/v1/admin/settings', {
         election_date: electionDate || null,
+        election_start_time: electionStartTime || '14:00',
         operator_auth_mode: authMode,
       });
       setData(updated);
+      setElectionStartTime(updated.settings.election_start_time ?? '14:00');
       setFeedback({
         variant: 'success',
         title: 'Pengaturan Disimpan',
-        message: 'Jadwal pelaksanaan WITA dan mode akses Operator telah diperbarui.',
+        message: 'Jadwal tanggal, jam mulai (WITA), dan mode akses Operator telah diperbarui.',
       });
     } catch (err) {
       setFeedback({
@@ -191,7 +195,8 @@ export default function AdminSettingsPage() {
         <div>
           <h1 className="text-xl font-bold text-[#0F172A] sm:text-2xl">Pengaturan Sistem</h1>
           <p className="mt-1 text-sm text-[#475569]">
-            Atur tanggal pelaksanaan Pilkades (WITA), metode masuk Operator, dan kunci masa input.
+            Atur tanggal &amp; jam pelaksanaan Pilkades (WITA), metode masuk Operator, dan kunci
+            masa input.
           </p>
         </div>
 
@@ -226,15 +231,16 @@ export default function AdminSettingsPage() {
                 </CardHeader>
                 <CardContent className="grid gap-3 text-sm sm:grid-cols-2">
                   <div className="rounded-xl bg-slate-50 p-3">
-                    <p className="text-xs text-[#475569]">Hari Ini (Acuan Server WITA)</p>
+                    <p className="text-xs text-[#475569]">Waktu Server WITA Sekarang</p>
                     <p className="mt-0.5 font-semibold text-[#0F172A]">
-                      {formatShortDateID(schedule.today_wita)}
+                      {formatShortDateID(schedule.today_wita)} • {schedule.current_time_wita} WITA
                     </p>
                   </div>
                   <div className="rounded-xl bg-slate-50 p-3">
-                    <p className="text-xs text-[#475569]">Tanggal Pelaksanaan Aktif</p>
+                    <p className="text-xs text-[#475569]">Jadwal Pelaksanaan Aktif</p>
                     <p className="mt-0.5 font-semibold text-[#0F172A]">
-                      {formatShortDateID(schedule.election_date)}
+                      {formatShortDateID(schedule.election_date)} • Mulai{' '}
+                      {schedule.election_start_time} WITA
                     </p>
                   </div>
                   {!schedule.is_open && schedule.reason && (
@@ -250,33 +256,58 @@ export default function AdminSettingsPage() {
               <CardHeader>
                 <CardTitle>Jadwal Pelaksanaan &amp; Mode Akses Operator</CardTitle>
                 <CardDescription>
-                  Operator hanya dapat menyimpan atau mengirim data pada tanggal pelaksanaan yang
-                  aktif.
+                  Operator hanya dapat menyimpan atau mengirim data pada tanggal pelaksanaan mulai
+                  pukul yang ditetapkan (zona waktu WITA) hingga ditutup oleh Admin.
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSaveSettings} className="space-y-5">
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-end gap-2">
-                      <div className="min-w-[200px] flex-1">
-                        <Input
-                          label="Tanggal Pelaksanaan Pilkades (WITA)"
-                          type="date"
-                          value={electionDate}
-                          onChange={(e) => setElectionDate(e.target.value)}
-                          required
-                        />
-                      </div>
-                      {schedule && (
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <Input
+                        label="Tanggal Pelaksanaan Pilkades (WITA)"
+                        type="date"
+                        value={electionDate}
+                        onChange={(e) => setElectionDate(e.target.value)}
+                        required
+                      />
+                      <Input
+                        label="Jam Mulai Penghitungan Suara (WITA)"
+                        type="time"
+                        value={electionStartTime}
+                        onChange={(e) => setElectionStartTime(e.target.value)}
+                        helperText="Jadwal baku mulai pukul 14:00 WITA (jam 2 siang)."
+                        required
+                      />
+                    </div>
+                    {schedule && (
+                      <div className="flex flex-wrap gap-2">
                         <Button
                           type="button"
+                          size="sm"
                           variant="outline"
                           onClick={() => setElectionDate(schedule.today_wita)}
                         >
-                          Set Hari Ini ({schedule.today_wita})
+                          Set Tanggal Hari Ini ({schedule.today_wita})
                         </Button>
-                      )}
-                    </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setElectionStartTime('14:00')}
+                        >
+                          Set Jam 14:00 WITA (Default)
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setElectionStartTime(schedule.current_time_wita)}
+                        >
+                          Set Jam Sekarang ({schedule.current_time_wita} WITA)
+                        </Button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-2.5">
@@ -404,7 +435,7 @@ export default function AdminSettingsPage() {
       <Modal
         open={showReopenModal}
         title="Buka Kembali Penguncian Manual?"
-        description="Penginputan Operator akan dibuka kembali apabila tanggal hari ini (WITA) sama dengan tanggal pelaksanaan."
+        description="Penginputan Operator akan dibuka kembali apabila tanggal hari ini dan jam server (WITA) sudah memasuki jadwal pelaksanaan yang ditetapkan."
         onClose={() => !isTogglingLock && setShowReopenModal(false)}
         footer={
           <>

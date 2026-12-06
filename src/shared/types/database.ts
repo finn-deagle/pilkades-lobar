@@ -43,6 +43,7 @@ export interface SystemSettingsRow {
   id: string;
   singleton_key: boolean;
   election_date: string | null;
+  election_start_time: string;
   is_manually_closed: boolean;
   closed_at: string | null;
   closed_by: string | null;

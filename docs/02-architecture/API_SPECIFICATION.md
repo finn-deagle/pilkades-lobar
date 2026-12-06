@@ -284,6 +284,6 @@
 - `POST /api/v1/admin/operators/{id}/rotate-credentials` — Mereset password, PIN, atau menerbitkan ulang token Magic Link baru (meningkatkan `token_version` untuk mencabut sesi lama).
 
 #### 2.17 Pengaturan Jadwal & Mode Akses
-- `GET /api/v1/admin/settings` — Mengambil `election_date`, `is_manually_closed`, `operator_auth_mode`, dan status jendela input WITA saat ini.
-- `PATCH /api/v1/admin/settings` — Mengubah `election_date` (`YYYY-MM-DD`), `operator_auth_mode` (`PASSWORD | PIN | MAGIC_LINK | ALL`), atau membuka kembali penutupan manual (`is_manually_closed: false`) jika diperlukan.
+- `GET /api/v1/admin/settings` — Mengambil `election_date`, `election_start_time` (default `'14:00'`), `is_manually_closed`, `operator_auth_mode`, dan status jendela input WITA saat ini.
+- `PATCH /api/v1/admin/settings` — Mengubah `election_date` (`YYYY-MM-DD`), `election_start_time` (`HH:MM`, default `14:00` WITA), `operator_auth_mode` (`PASSWORD | PIN | MAGIC_LINK | ALL`), atau membuka kembali penutupan manual (`is_manually_closed: false`) jika diperlukan.
 - `POST /api/v1/admin/settings/close-election` — Menutup seluruh proses input Operator secara langsung (`is_manually_closed = true`, mencatat `closed_at` dan `closed_by`).

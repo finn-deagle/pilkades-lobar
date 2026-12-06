@@ -32,6 +32,9 @@ export class SettingsService {
     if (dto.election_date !== undefined) {
       patch.election_date = dto.election_date;
     }
+    if (dto.election_start_time !== undefined) {
+      patch.election_start_time = dto.election_start_time;
+    }
     if (dto.operator_auth_mode !== undefined) {
       patch.operator_auth_mode = dto.operator_auth_mode;
     }
@@ -59,11 +62,13 @@ export class SettingsService {
       payload: {
         before: {
           election_date: before.election_date,
+          election_start_time: before.election_start_time,
           operator_auth_mode: before.operator_auth_mode,
           is_manually_closed: before.is_manually_closed,
         },
         after: {
           election_date: updated.election_date,
+          election_start_time: updated.election_start_time,
           operator_auth_mode: updated.operator_auth_mode,
           is_manually_closed: updated.is_manually_closed,
         },
