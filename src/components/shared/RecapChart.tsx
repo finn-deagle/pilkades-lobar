@@ -18,11 +18,12 @@ export interface CandidateChartItem {
   full_name: string;
   verified_votes: number;
   provisional_votes: number;
+  total_votes: number;
 }
 
 export interface CandidateRecapChartProps {
   candidates: CandidateChartItem[];
-  mode?: 'compare' | 'verified' | 'provisional';
+  mode?: 'compare' | 'total' | 'verified' | 'provisional';
 }
 
 export function CandidateRecapChart({
@@ -30,7 +31,7 @@ export function CandidateRecapChart({
   mode = 'compare',
 }: CandidateRecapChartProps) {
   const hasAnyVotes = candidates.some(
-    (c) => c.verified_votes > 0 || c.provisional_votes > 0,
+    (c) => c.total_votes > 0 || c.verified_votes > 0 || c.provisional_votes > 0,
   );
 
   if (!hasAnyVotes) {
@@ -46,7 +47,12 @@ export function CandidateRecapChart({
     fullName: c.full_name,
     valid: c.verified_votes,
     sementara: c.provisional_votes,
+    total: c.total_votes,
   }));
+
+  const showVerified = mode === 'compare' || mode === 'verified';
+  const showProvisional = mode === 'compare' || mode === 'provisional';
+  const showTotal = mode === 'compare' || mode === 'total';
 
   return (
     <div className="h-[280px] w-full min-w-0 sm:h-[320px]">
@@ -79,22 +85,31 @@ export function CandidateRecapChart({
             }}
           />
           <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} />
-          {mode !== 'provisional' && (
+          {showVerified && (
             <Bar
               dataKey="valid"
               name="Suara Valid (Terverifikasi)"
               fill="#15803D"
               radius={[6, 6, 0, 0]}
-              maxBarSize={48}
+              maxBarSize={44}
             />
           )}
-          {mode !== 'verified' && (
+          {showProvisional && (
             <Bar
               dataKey="sementara"
-              name="Suara Sementara (Total Masuk)"
+              name="Suara Sementara (Draft & Menunggu)"
               fill="#D97706"
               radius={[6, 6, 0, 0]}
-              maxBarSize={48}
+              maxBarSize={44}
+            />
+          )}
+          {showTotal && (
+            <Bar
+              dataKey="total"
+              name="Total Suara (Valid + Sementara)"
+              fill="#0F766E"
+              radius={[6, 6, 0, 0]}
+              maxBarSize={44}
             />
           )}
         </BarChart>

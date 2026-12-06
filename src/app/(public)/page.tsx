@@ -53,6 +53,7 @@ interface PublicSummaryResponse {
   total_candidates: number;
   total_verified_votes: number;
   total_provisional_votes: number;
+  total_votes: number;
   schedule_status: ScheduleStatus;
   last_updated_at: string | null;
   districts: DistrictItem[];
@@ -71,6 +72,7 @@ interface WinnerCardItem {
   candidates_count: number;
   total_verified_votes: number;
   total_provisional_votes: number;
+  total_votes: number;
   data_status: PublicDataStatus;
   leading_candidate: {
     candidate_id: string;
@@ -78,6 +80,7 @@ interface WinnerCardItem {
     full_name: string;
     verified_votes: number;
     provisional_votes: number;
+    total_votes: number;
   } | null;
   is_tie: boolean;
 }
@@ -266,6 +269,7 @@ export default function PublicRecapHomePage() {
         verified_tps: number;
         verified_votes: number;
         provisional_votes: number;
+        total_votes: number;
       }
     >();
 
@@ -279,6 +283,7 @@ export default function PublicRecapHomePage() {
         verified_tps: 0,
         verified_votes: 0,
         provisional_votes: 0,
+        total_votes: 0,
       };
       current.villages += 1;
       if (item.data_status === 'VALID') current.valid_villages += 1;
@@ -286,6 +291,7 @@ export default function PublicRecapHomePage() {
       current.verified_tps += item.verified_tps_count;
       current.verified_votes += item.total_verified_votes;
       current.provisional_votes += item.total_provisional_votes;
+      current.total_votes += item.total_votes;
       byDistrict.set(item.district_id, current);
     }
 
@@ -393,7 +399,7 @@ export default function PublicRecapHomePage() {
         {/* 4 KPI Utama */}
         {summary && (
           <section aria-label="Ringkasan Progres Kabupaten" className="space-y-3">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
               <Card>
                 <CardContent className="p-4">
                   <p className="text-xs font-medium text-[#475569]">Desa Final Valid (100%)</p>
@@ -446,7 +452,7 @@ export default function PublicRecapHomePage() {
               <Card className="border-amber-200 bg-amber-50/40">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between gap-1">
-                    <p className="text-xs font-semibold text-[#B45309]">Suara Sementara Masuk</p>
+                    <p className="text-xs font-semibold text-[#B45309]">Suara Sementara</p>
                     <Badge variant="draft" className="text-[10px]">
                       Sementara
                     </Badge>
@@ -455,7 +461,24 @@ export default function PublicRecapHomePage() {
                     {formatNumberID(summary.total_provisional_votes)}
                   </p>
                   <p className="mt-0.5 text-[11px] text-[#B45309]/80">
-                    Mencakup {summary.pending_tps} menunggu &amp; {summary.draft_tps} draft
+                    Dari {summary.pending_tps} menunggu &amp; {summary.draft_tps} draft
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card className="col-span-2 border-teal-200 bg-teal-50/50 lg:col-span-1">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="text-xs font-semibold text-[#0F766E]">Total Suara</p>
+                    <Badge variant="neutral" className="text-[10px]">
+                      Valid + Sementara
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-2xl font-extrabold text-[#0F766E] tabular-nums">
+                    {formatNumberID(summary.total_votes)}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#0F766E]/80">
+                    Akumulasi suara valid &amp; sementara
                   </p>
                 </CardContent>
               </Card>
@@ -465,11 +488,15 @@ export default function PublicRecapHomePage() {
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-[#475569]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#15803D]" />
-                <strong>Valid:</strong> Seluruh TPS di desa tersebut telah diperiksa &amp; disetujui Admin berdasarkan Form C1.
+                <strong>Valid:</strong> Suara dari TPS yang telah diperiksa &amp; disetujui Admin berdasarkan Form C1.
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#D97706]" />
-                <strong>Sementara:</strong> Angka masih dapat berubah selama verifikasi Form C1 seluruh TPS belum tuntas.
+                <strong>Sementara:</strong> Suara dari TPS berstatus Draft &amp; Menunggu Verifikasi (menjadi 0 saat seluruh TPS terverifikasi).
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#0F766E]" />
+                <strong>Total Suara:</strong> Penjumlahan suara Valid + Sementara yang telah masuk.
               </span>
             </div>
           </section>
@@ -666,6 +693,9 @@ export default function PublicRecapHomePage() {
                             <span className="font-semibold text-[#B45309]">
                               Sementara: {formatNumberID(item.leading_candidate.provisional_votes)}
                             </span>
+                            <span className="font-semibold text-[#0F766E]">
+                              Total: {formatNumberID(item.leading_candidate.total_votes)}
+                            </span>
                           </div>
                         </div>
                       ) : (
@@ -738,6 +768,9 @@ export default function PublicRecapHomePage() {
                       <th className="px-4 py-3 font-semibold text-right text-[#B45309]">
                         Suara Sementara
                       </th>
+                      <th className="px-4 py-3 font-semibold text-right text-[#0F766E]">
+                        Total Suara
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -757,6 +790,9 @@ export default function PublicRecapHomePage() {
                         </td>
                         <td className="px-4 py-3 text-right font-bold text-[#B45309] tabular-nums">
                           {formatNumberID(row.provisional_votes)}
+                        </td>
+                        <td className="px-4 py-3 text-right font-bold text-[#0F766E] tabular-nums">
+                          {formatNumberID(row.total_votes)}
                         </td>
                       </tr>
                     ))}

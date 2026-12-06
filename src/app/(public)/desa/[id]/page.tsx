@@ -25,7 +25,7 @@ import { apiClient } from '@/shared/utils/api-client';
 import { formatDateWita, formatNumberID } from '@/shared/utils/formatters';
 
 type PublicDataStatus = 'VALID' | 'SEMENTARA' | 'BELUM_ADA_DATA';
-type ChartMode = 'compare' | 'verified' | 'provisional';
+type ChartMode = 'compare' | 'total' | 'verified' | 'provisional';
 
 interface VillageRecapResponse {
   village: {
@@ -44,6 +44,7 @@ interface VillageRecapResponse {
   totals: {
     total_verified_votes: number;
     total_provisional_votes: number;
+    total_votes: number;
   };
   leading_candidate: {
     candidate_id: string;
@@ -51,6 +52,7 @@ interface VillageRecapResponse {
     full_name: string;
     verified_votes: number;
     provisional_votes: number;
+    total_votes: number;
   } | null;
   is_tie: boolean;
   candidates: Array<{
@@ -60,8 +62,10 @@ interface VillageRecapResponse {
     is_active: boolean;
     verified_votes: number;
     provisional_votes: number;
+    total_votes: number;
     verified_percentage: number;
     provisional_percentage: number;
+    total_percentage: number;
   }>;
   tps_statuses: Array<{
     tps_number: number;
@@ -91,24 +95,24 @@ export default function VillageRecapDetailPage() {
     const byVerified = [...data.candidates].sort(
       (a, b) => b.verified_votes - a.verified_votes || a.ballot_number - b.ballot_number,
     );
-    const byProvisional = [...data.candidates].sort(
-      (a, b) => b.provisional_votes - a.provisional_votes || a.ballot_number - b.ballot_number,
+    const byTotal = [...data.candidates].sort(
+      (a, b) => b.total_votes - a.total_votes || a.ballot_number - b.ballot_number,
     );
 
     const vLeader = byVerified[0];
     const vRunnerUp = byVerified[1];
-    const pLeader = byProvisional[0];
-    const pRunnerUp = byProvisional[1];
+    const tLeader = byTotal[0];
+    const tRunnerUp = byTotal[1];
 
     return {
       hasVerified: vLeader.verified_votes > 0,
       vLeader,
       vRunnerUp,
       vMargin: vLeader.verified_votes - vRunnerUp.verified_votes,
-      hasProvisional: pLeader.provisional_votes > 0,
-      pLeader,
-      pRunnerUp,
-      pMargin: pLeader.provisional_votes - pRunnerUp.provisional_votes,
+      hasTotal: tLeader.total_votes > 0,
+      tLeader,
+      tRunnerUp,
+      tMargin: tLeader.total_votes - tRunnerUp.total_votes,
     };
   }, [data]);
 
@@ -290,16 +294,16 @@ export default function VillageRecapDetailPage() {
                       {formatNumberID(data.totals.total_provisional_votes)}
                     </p>
                   </div>
+                  <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-3">
+                    <p className="text-xs font-medium text-[#0F766E]">Total Suara</p>
+                    <p className="mt-0.5 text-xl font-extrabold text-[#0F766E] tabular-nums">
+                      {formatNumberID(data.totals.total_votes)}
+                    </p>
+                  </div>
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                     <p className="text-xs font-medium text-[#475569]">TPS Terverifikasi</p>
                     <p className="mt-0.5 text-xl font-extrabold text-[#0F172A] tabular-nums">
                       {data.village.verified_tps_count}/{data.village.tps_count}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3">
-                    <p className="text-xs font-medium text-[#1D4ED8]">Menunggu / Draft</p>
-                    <p className="mt-0.5 text-xl font-extrabold text-[#1D4ED8] tabular-nums">
-                      {data.village.pending_tps_count} / {data.village.draft_tps_count}
                     </p>
                   </div>
                 </div>
@@ -338,7 +342,7 @@ export default function VillageRecapDetailPage() {
                         Nomor Urut {data.leading_candidate.ballot_number} —{' '}
                         {data.leading_candidate.full_name}
                       </p>
-                      {voteMargins && (voteMargins.hasVerified || voteMargins.hasProvisional) && (
+                      {voteMargins && (voteMargins.hasVerified || voteMargins.hasTotal) && (
                         <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold tabular-nums">
                           {voteMargins.hasVerified && (
                             <span className="text-[#15803D]">
@@ -347,17 +351,17 @@ export default function VillageRecapDetailPage() {
                                 : `Selisih Valid: Unggul +${formatNumberID(voteMargins.vMargin)} suara dari No. ${voteMargins.vRunnerUp.ballot_number} (${voteMargins.vRunnerUp.full_name})`}
                             </span>
                           )}
-                          {data.data_status !== 'VALID' && voteMargins.hasProvisional && (
-                            <span className="text-[#B45309]">
-                              {voteMargins.pMargin === 0
-                                ? `Selisih Sementara: Imbang (0 suara dgn No. ${voteMargins.pRunnerUp.ballot_number})`
-                                : `Selisih Sementara: Unggul +${formatNumberID(voteMargins.pMargin)} suara dari No. ${voteMargins.pRunnerUp.ballot_number} (${voteMargins.pRunnerUp.full_name})`}
+                          {data.data_status !== 'VALID' && voteMargins.hasTotal && (
+                            <span className="text-[#0F766E]">
+                              {voteMargins.tMargin === 0
+                                ? `Selisih Total Suara: Imbang (0 suara dgn No. ${voteMargins.tRunnerUp.ballot_number})`
+                                : `Selisih Total Suara: Unggul +${formatNumberID(voteMargins.tMargin)} suara dari No. ${voteMargins.tRunnerUp.ballot_number} (${voteMargins.tRunnerUp.full_name})`}
                             </span>
                           )}
                         </div>
                       )}
                     </div>
-                    <div className="flex gap-4 text-sm tabular-nums">
+                    <div className="flex flex-wrap gap-4 text-sm tabular-nums">
                       <div>
                         <p className="text-[11px] font-semibold text-[#15803D]">Valid</p>
                         <p className="font-extrabold text-[#15803D]">
@@ -368,6 +372,12 @@ export default function VillageRecapDetailPage() {
                         <p className="text-[11px] font-semibold text-[#B45309]">Sementara</p>
                         <p className="font-extrabold text-[#B45309]">
                           {formatNumberID(data.leading_candidate.provisional_votes)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] font-semibold text-[#0F766E]">Total</p>
+                        <p className="font-extrabold text-[#0F766E]">
+                          {formatNumberID(data.leading_candidate.total_votes)}
                         </p>
                       </div>
                     </div>
@@ -383,13 +393,15 @@ export default function VillageRecapDetailPage() {
                   <div>
                     <CardTitle className="text-base">Grafik Perolehan Suara Calon</CardTitle>
                     <CardDescription>
-                      Bandingkan suara Valid (terverifikasi Admin) dan suara Sementara (total masuk).
+                      Bandingkan suara Valid (terverifikasi), suara Sementara (draft &amp; menunggu
+                      verifikasi), dan Total Suara.
                     </CardDescription>
                   </div>
                   <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
                     {(
                       [
                         { id: 'compare', label: 'Perbandingan' },
+                        { id: 'total', label: 'Total Suara' },
                         { id: 'verified', label: 'Hanya Valid' },
                         { id: 'provisional', label: 'Hanya Sementara' },
                       ] as const
@@ -445,10 +457,14 @@ export default function VillageRecapDetailPage() {
                           Sementara: {formatNumberID(candidate.provisional_votes)} (
                           {candidate.provisional_percentage.toFixed(1)}%)
                         </span>
+                        <span className="font-bold text-[#0F766E]">
+                          Total: {formatNumberID(candidate.total_votes)} (
+                          {candidate.total_percentage.toFixed(1)}%)
+                        </span>
                       </div>
                     </div>
 
-                    <div className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    <div className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
                       <div>
                         <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
                           <div
@@ -469,9 +485,19 @@ export default function VillageRecapDetailPage() {
                           />
                         </div>
                       </div>
+                      <div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                          <div
+                            className="h-full rounded-full bg-[#0F766E]"
+                            style={{
+                              width: `${Math.min(100, candidate.total_percentage)}%`,
+                            }}
+                          />
+                        </div>
+                      </div>
                     </div>
 
-                    {voteMargins && (voteMargins.hasVerified || voteMargins.hasProvisional) && (
+                    {voteMargins && (voteMargins.hasVerified || voteMargins.hasTotal) && (
                       <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-200/80 pt-2 text-[11px] font-semibold tabular-nums">
                         {voteMargins.hasVerified && (
                           <span className="text-[#15803D]">
@@ -482,13 +508,13 @@ export default function VillageRecapDetailPage() {
                               : `Selisih Valid: -${formatNumberID(voteMargins.vLeader.verified_votes - candidate.verified_votes)} dari #1`}
                           </span>
                         )}
-                        {voteMargins.hasProvisional && (
-                          <span className="text-[#B45309]">
-                            {candidate.candidate_id === voteMargins.pLeader.candidate_id
-                              ? voteMargins.pMargin === 0
-                                ? 'Selisih Sementara: Imbang (0)'
-                                : `Selisih Sementara: Unggul +${formatNumberID(voteMargins.pMargin)} dari #2`
-                              : `Selisih Sementara: -${formatNumberID(voteMargins.pLeader.provisional_votes - candidate.provisional_votes)} dari #1`}
+                        {data.data_status !== 'VALID' && voteMargins.hasTotal && (
+                          <span className="text-[#0F766E]">
+                            {candidate.candidate_id === voteMargins.tLeader.candidate_id
+                              ? voteMargins.tMargin === 0
+                                ? 'Selisih Total: Imbang (0)'
+                                : `Selisih Total: Unggul +${formatNumberID(voteMargins.tMargin)} dari #2`
+                              : `Selisih Total: -${formatNumberID(voteMargins.tLeader.total_votes - candidate.total_votes)} dari #1`}
                           </span>
                         )}
                       </div>

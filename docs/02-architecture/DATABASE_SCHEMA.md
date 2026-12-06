@@ -284,7 +284,7 @@ erDiagram
 
 1. **`v_village_candidate_recap`:** Menggabungkan `candidates`, `villages`, `districts`, `tps_vote_entries`, dan `tps_submissions` untuk menghitung per calon per desa:
    - `verified_votes`: `SUM(votes) FILTER (WHERE status = 'TERVERIFIKASI')`
-   - `provisional_votes`: `SUM(votes)` (mencakup `DRAFT`, `MENUNGGU_VERIFIKASI`, dan `TERVERIFIKASI`)
+   - `provisional_votes`: `SUM(votes) FILTER (WHERE status IN ('DRAFT', 'MENUNGGU_VERIFIKASI'))` (otomatis bernilai `0` apabila seluruh TPS sudah berstatus `TERVERIFIKASI`; `total_votes` pada layer aplikasi dihitung sebagai `verified_votes + provisional_votes`)
 2. **`v_village_progress_summary`:** Menghitung progres TPS per desa:
    - `tps_count`: jumlah TPS resmi desa (`1..20`)
    - `draft_tps_count`, `pending_tps_count`, `verified_tps_count`

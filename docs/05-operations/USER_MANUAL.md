@@ -83,12 +83,13 @@ flowchart LR
 ### 3.1 Publik: Memantau Rekapitulasi, Daftar Pemenang & Status TPS
 
 1. Buka halaman utama aplikasi (`/`).
-2. Periksa **Banner Jadwal WITA** dan **4 Kartu KPI** di bagian atas:
-   * **Total Suara Valid**: hanya menjumlahkan TPS yang sudah disetujui Admin (`TERVERIFIKASI`).
-   * **Suara Sementara Masuk**: menjumlahkan seluruh suara yang sudah masuk (`DRAFT` + `MENUNGGU_VERIFIKASI` + `TERVERIFIKASI`).
+2. Periksa **Banner Jadwal WITA** dan **5 Kartu KPI** di bagian atas:
+   * **Suara Valid**: hanya menjumlahkan TPS yang sudah disetujui Admin (`TERVERIFIKASI`).
+   * **Suara Sementara**: menjumlahkan suara dari TPS berstatus `DRAFT` + `MENUNGGU_VERIFIKASI` (otomatis bernilai `0` ketika seluruh TPS telah terverifikasi).
+   * **Total Suara**: penjumlahan **Suara Valid + Suara Sementara**.
 3. Gunakan kotak **Cari desa/kecamatan/calon**, dropdown **Filter Kecamatan**, atau tombol filter status (**Semua**, **Valid**, **Sementara**).
 4. Ketuk tab **Grafik Kecamatan** untuk melihat grafik progres per kecamatan, atau tetap pada **Daftar Pemenang**.
-5. Ketuk tombol **Lihat Grafik & Rincian TPS →** pada kartu desa untuk membuka halaman `/desa/[id]` guna melihat grafik per calon, persentase suara, dan status keterisian tiap TPS. *(Foto bukti Form C1 dijaga tetap privat hanya untuk pemeriksaan Admin guna menjaga privasi dan hemat bandwidth.)*
+5. Ketuk tombol **Lihat Grafik & Rincian TPS →** pada kartu desa untuk membuka halaman `/desa/[id]` guna melihat ringkasan KPI (**Suara Valid**, **Suara Sementara**, **Total Suara**, **TPS Terverifikasi**), **Selisih Suara** antar calon, grafik per calon, persentase suara, dan status keterisian tiap TPS. *(Foto bukti Form C1 dijaga tetap privat hanya untuk pemeriksaan Admin guna menjaga privasi dan hemat bandwidth.)*
 
 ---
 

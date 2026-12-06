@@ -12,6 +12,7 @@ export interface PublicLeadingCandidate {
   full_name: string;
   verified_votes: number;
   provisional_votes: number;
+  total_votes: number;
 }
 
 type ServiceResult<T> =
@@ -29,16 +30,20 @@ function roundPercent(part: number, total: number): number {
   return Math.round((part / total) * 1000) / 10;
 }
 
+function getCandidateTotal(row: VillageCandidateRecapRow): number {
+  return toInt(row.verified_votes) + toInt(row.provisional_votes);
+}
+
 function pickLeader(
   candidates: VillageCandidateRecapRow[],
-  mode: 'verified' | 'provisional',
+  mode: 'verified' | 'total',
 ): { leading_candidate: PublicLeadingCandidate | null; is_tie: boolean } {
   if (candidates.length === 0) {
     return { leading_candidate: null, is_tie: false };
   }
 
   const getScore = (row: VillageCandidateRecapRow) =>
-    mode === 'verified' ? toInt(row.verified_votes) : toInt(row.provisional_votes);
+    mode === 'verified' ? toInt(row.verified_votes) : getCandidateTotal(row);
 
   const sorted = [...candidates].sort((a, b) => {
     const diff = getScore(b) - getScore(a);
@@ -52,14 +57,18 @@ function pickLeader(
     return { leading_candidate: null, is_tie: false };
   }
 
+  const verifiedVotes = toInt(top.verified_votes);
+  const provisionalVotes = toInt(top.provisional_votes);
   const isTie = sorted.length > 1 && getScore(sorted[1]) === topScore;
+
   return {
     leading_candidate: {
       candidate_id: top.candidate_id,
       ballot_number: top.ballot_number,
       full_name: top.candidate_name,
-      verified_votes: toInt(top.verified_votes),
-      provisional_votes: toInt(top.provisional_votes),
+      verified_votes: verifiedVotes,
+      provisional_votes: provisionalVotes,
+      total_votes: verifiedVotes + provisionalVotes,
     },
     is_tie: isTie,
   };
@@ -78,7 +87,7 @@ export class RecapService {
     ]);
 
     const visibleCandidates = candidates.filter(
-      (c) => c.is_active || toInt(c.provisional_votes) > 0,
+      (c) => c.is_active || getCandidateTotal(c) > 0,
     );
 
     let finalValidVillages = 0;
@@ -134,6 +143,7 @@ export class RecapService {
       total_candidates: visibleCandidates.length,
       total_verified_votes: totalVerifiedVotes,
       total_provisional_votes: totalProvisionalVotes,
+      total_votes: totalVerifiedVotes + totalProvisionalVotes,
       schedule_status: scheduleCtx.schedule,
       last_updated_at: lastUpdatedAt,
       districts,
@@ -153,7 +163,7 @@ export class RecapService {
 
     const candidatesByVillage = new Map<string, VillageCandidateRecapRow[]>();
     for (const c of candidates) {
-      if (!c.is_active && toInt(c.provisional_votes) === 0) continue;
+      if (!c.is_active && getCandidateTotal(c) === 0) continue;
       const list = candidatesByVillage.get(c.village_id) ?? [];
       list.push(c);
       candidatesByVillage.set(c.village_id, list);
@@ -175,16 +185,16 @@ export class RecapService {
         (sum, c) => sum + toInt(c.provisional_votes),
         0,
       );
+      const totalVotes = totalVerifiedVotes + totalProvisionalVotes;
 
       let dataStatus: PublicDataStatus = 'BELUM_ADA_DATA';
       if (v.is_final_valid) {
         dataStatus = 'VALID';
-      } else if (enteredTps > 0 || totalProvisionalVotes > 0) {
+      } else if (enteredTps > 0 || totalVotes > 0) {
         dataStatus = 'SEMENTARA';
       }
 
-      const leaderMode: 'verified' | 'provisional' =
-        v.is_final_valid || totalVerifiedVotes > 0 ? 'verified' : 'provisional';
+      const leaderMode: 'verified' | 'total' = v.is_final_valid ? 'verified' : 'total';
       const { leading_candidate, is_tie } = pickLeader(villageCandidates, leaderMode);
 
       return {
@@ -200,6 +210,7 @@ export class RecapService {
         candidates_count: villageCandidates.length,
         total_verified_votes: totalVerifiedVotes,
         total_provisional_votes: totalProvisionalVotes,
+        total_votes: totalVotes,
         data_status: dataStatus,
         leading_candidate,
         is_tie,
@@ -262,7 +273,7 @@ export class RecapService {
     }
 
     const visibleCandidates = candidates.filter(
-      (c) => c.is_active || toInt(c.provisional_votes) > 0,
+      (c) => c.is_active || getCandidateTotal(c) > 0,
     );
 
     const totalVerifiedVotes = visibleCandidates.reduce(
@@ -273,18 +284,20 @@ export class RecapService {
       (sum, c) => sum + toInt(c.provisional_votes),
       0,
     );
+    const totalVotes = totalVerifiedVotes + totalProvisionalVotes;
 
     const enteredTpsCount = toInt(progress.entered_tps_count);
     let dataStatus: PublicDataStatus = 'BELUM_ADA_DATA';
     if (progress.is_final_valid) {
       dataStatus = 'VALID';
-    } else if (enteredTpsCount > 0 || totalProvisionalVotes > 0) {
+    } else if (enteredTpsCount > 0 || totalVotes > 0) {
       dataStatus = 'SEMENTARA';
     }
 
     const candidateBreakdown = visibleCandidates.map((c) => {
       const verifiedVotes = toInt(c.verified_votes);
       const provisionalVotes = toInt(c.provisional_votes);
+      const candidateTotalVotes = verifiedVotes + provisionalVotes;
       return {
         candidate_id: c.candidate_id,
         ballot_number: c.ballot_number,
@@ -292,8 +305,10 @@ export class RecapService {
         is_active: c.is_active,
         verified_votes: verifiedVotes,
         provisional_votes: provisionalVotes,
+        total_votes: candidateTotalVotes,
         verified_percentage: roundPercent(verifiedVotes, totalVerifiedVotes),
         provisional_percentage: roundPercent(provisionalVotes, totalProvisionalVotes),
+        total_percentage: roundPercent(candidateTotalVotes, totalVotes),
       };
     });
 
@@ -323,8 +338,7 @@ export class RecapService {
       });
     }
 
-    const leaderMode: 'verified' | 'provisional' =
-      progress.is_final_valid || totalVerifiedVotes > 0 ? 'verified' : 'provisional';
+    const leaderMode: 'verified' | 'total' = progress.is_final_valid ? 'verified' : 'total';
     const { leading_candidate, is_tie } = pickLeader(visibleCandidates, leaderMode);
 
     return {
@@ -346,6 +360,7 @@ export class RecapService {
         totals: {
           total_verified_votes: totalVerifiedVotes,
           total_provisional_votes: totalProvisionalVotes,
+          total_votes: totalVotes,
         },
         leading_candidate,
         is_tie,

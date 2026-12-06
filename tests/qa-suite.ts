@@ -183,7 +183,8 @@ describe('TC-INT: Live Integration Recap & Verification Services (77 Desa / 706 
     assert.ok(summary.final_valid_villages >= 3, 'Minimal 3 desa VALID terverifikasi dari simulasi');
     assert.ok(summary.provisional_villages >= 3, 'Minimal 3 desa SEMENTARA dari simulasi');
     assert.ok(summary.total_verified_votes > 0);
-    assert.ok(summary.total_provisional_votes >= summary.total_verified_votes);
+    assert.ok(summary.total_provisional_votes >= 0);
+    assert.equal(summary.total_votes, summary.total_verified_votes + summary.total_provisional_votes);
   });
 
   it('TC-INT-002: getPublicWinners memisahkan VALID vs SEMENTARA dan mendeteksi seri/imbang', async () => {
@@ -198,12 +199,15 @@ describe('TC-INT: Live Integration Recap & Verification Services (77 Desa / 706 
     for (const w of validRes.winners) {
       assert.equal(w.data_status, 'VALID');
       assert.equal(w.verified_tps_count, w.tps_count);
+      assert.equal(w.total_provisional_votes, 0);
+      assert.equal(w.total_votes, w.total_verified_votes);
       assert.ok(w.leading_candidate !== null);
     }
 
     assert.ok(provRes.winners.length >= 3);
     for (const w of provRes.winners) {
       assert.equal(w.data_status, 'SEMENTARA');
+      assert.equal(w.total_votes, w.total_verified_votes + w.total_provisional_votes);
     }
 
     const tiedVillage = allRes.winners.find((w) => w.is_tie);
@@ -225,6 +229,11 @@ describe('TC-INT: Live Integration Recap & Verification Services (77 Desa / 706 
     const validDetail = await recap.getVillageRecap(validVillage.village_id);
     assert.equal(validDetail.ok, true);
     if (validDetail.ok) {
+      assert.equal(validDetail.data.totals.total_provisional_votes, 0);
+      assert.equal(
+        validDetail.data.totals.total_votes,
+        validDetail.data.totals.total_verified_votes,
+      );
       const serialized = JSON.stringify(validDetail.data);
       assert.equal(serialized.includes('c1_photo_path'), false);
       assert.equal(serialized.includes('c1_signed_url'), false);
@@ -234,6 +243,11 @@ describe('TC-INT: Live Integration Recap & Verification Services (77 Desa / 706 
     const mixedDetail = await recap.getVillageRecap(mixedVillage.village_id);
     assert.equal(mixedDetail.ok, true);
     if (mixedDetail.ok) {
+      assert.ok(mixedDetail.data.totals.total_provisional_votes > 0);
+      assert.equal(
+        mixedDetail.data.totals.total_votes,
+        mixedDetail.data.totals.total_verified_votes + mixedDetail.data.totals.total_provisional_votes,
+      );
       const serialized = JSON.stringify(mixedDetail.data);
       assert.equal(serialized.includes('c1_photo_path'), false);
       assert.equal(serialized.includes('c1_signed_url'), false);

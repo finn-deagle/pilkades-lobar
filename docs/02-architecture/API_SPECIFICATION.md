@@ -110,7 +110,7 @@
 
 #### 2.4 Ringkasan Progres Nasional/Kabupaten & Jadwal
 - **Endpoint:** `GET /api/v1/public/summary`
-- **Deskripsi:** Mengambil statistik global 77 desa (jumlah TPS masuk, terverifikasi, status jadwal WITA, dan waktu pembaruan terakhir).
+- **Deskripsi:** Mengambil statistik global 77 desa (jumlah TPS masuk, terverifikasi, `total_verified_votes` dari TPS `TERVERIFIKASI`, `total_provisional_votes` dari TPS `DRAFT` + `MENUNGGU_VERIFIKASI`, `total_votes = total_verified_votes + total_provisional_votes`, status jadwal WITA, dan waktu pembaruan terakhir).
 - **HTTP Status Code:** `200 OK`.
 
 #### 2.5 Daftar Pemenang & Rekap Seluruh Desa
@@ -128,13 +128,17 @@
         "tps_count": 5,
         "verified_tps_count": 5,
         "provisional_tps_count": 5,
+        "total_verified_votes": 2176,
+        "total_provisional_votes": 0,
+        "total_votes": 2176,
         "data_status": "VALID",
         "leading_candidate": {
           "candidate_id": "uuid",
           "ballot_number": 3,
           "full_name": "Sahyan",
           "verified_votes": 1100,
-          "provisional_votes": 1100
+          "provisional_votes": 0,
+          "total_votes": 1100
         }
       }
     ],
@@ -145,7 +149,7 @@
 
 #### 2.6 Detail Rekap & Grafik per Desa
 - **Endpoint:** `GET /api/v1/public/villages/{villageId}/recap`
-- **Deskripsi:** Mengembalikan rekap suara per calon (dipisahkan `verified_votes` vs `provisional_votes`) dan status tiap TPS (`BELUM_DIISI | DRAFT | MENUNGGU_VERIFIKASI | TERVERIFIKASI`) dengan cache edge `s-maxage=30`, tanpa mengekspos foto Form C1 maupun identitas privat operator.
+- **Deskripsi:** Mengembalikan rekap suara per calon (`verified_votes` dari `TERVERIFIKASI`, `provisional_votes` dari `DRAFT` + `MENUNGGU_VERIFIKASI`, serta `total_votes = verified_votes + provisional_votes` beserta masing-masing persentasenya) dan status tiap TPS (`BELUM_DIISI | DRAFT | MENUNGGU_VERIFIKASI | TERVERIFIKASI`) dengan cache edge `s-maxage=30`, tanpa mengekspos foto Form C1 maupun identitas privat operator.
 - **HTTP Status Code:** `200 OK`, `404 Not Found`.
 
 ---
