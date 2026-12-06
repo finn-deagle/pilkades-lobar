@@ -4,7 +4,7 @@
 **Versi Rilis:** `v1.0.0`  
 **Platform Target:** Vercel (Region `sin1` — Singapura) & Supabase Cloud (`ap-southeast-1`)  
 **Standar Acuan:** ISO/IEC 12207 & `AGENTS.md` Section 7  
-**Terakhir Diperbarui:** 2026-12-04
+**Terakhir Diperbarui:** 2026-12-06
 
 ---
 
@@ -12,7 +12,7 @@
 
 - **Frontend & Serverless API Routes:** Vercel Next.js `16.4.6` App Router pada region **`sin1`** (`vercel.json` mengatur `maxDuration: 60s`, dioptimalkan untuk **Vercel Hobby Plan** + **Supabase Free Plan** dengan cache publik `s-maxage=30` dan nol *egress* gambar C1 di halaman publik).
 - **Database, Auth, Storage & Realtime:** Supabase Cloud PostgreSQL 16 (`ap-southeast-1`), Connection Pooler Supavisor (`port 6543`, `?pgbouncer=true&sslmode=require`), Private Storage Bucket `c1-evidences`, serta Supabase Realtime Publication pada `public.tps_submissions`.
-- **Keamanan Transport & Header HTTP:** HTTPS/HSTS *enforced*, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, dan `Permissions-Policy: camera=(self), microphone=(), geolocation=()`.
+- **Keamanan Transport, Aplikasi & Jaringan:** HTTPS/HSTS *enforced*, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`, **1 sesi aktif tunggal Operator (`active_session_id`)**, **Auto-Lock Spam 2 tingkat** pada endpoint tulis Operator, serta **Vercel Firewall** (Always-on DDoS Mitigation, WAF Rate Limiting, & *Attack Challenge Mode*).
 
 ---
 
@@ -104,10 +104,14 @@ pnpm dlx vercel --prod
 ## 4. CHECKLIST PRA-PELUNCURAN & PERSIAPAN HARI-H
 
 ### Tahap A — Infrastruktur Database & Storage (Supabase)
-- [ ] Seluruh migrasi SQL di `supabase/migrations/` telah diterapkan berurutan:
+- [ ] Seluruh migrasi SQL di `supabase/migrations/` telah diterapkan berurutan di **Supabase SQL Editor**:
   1. `20261203000001_initial_schema.sql`
   2. `20261203000002_increase_max_tps_to_20.sql`
   3. `20261203000003_operator_per_tps.sql`
+  4. `20261206000001_provisional_votes_unverified_only.sql` *(status `Sementara` khusus `DRAFT + MENUNGGU_VERIFIKASI`)*
+  5. `20261206000002_election_start_time.sql` *(jam mulai penghitungan suara WITA, default `14:00`)*
+  6. `20261206000003_operator_single_session.sql` *(pembatasan 1 sesi aktif tunggal & peringatan login ganda)*
+  7. `20261206000004_operator_spam_autolock.sql` *(Auto-Lock Spam Operator & indeks komposit `audit_logs`)*
 - [ ] *Row Level Security (RLS)* aktif (`ENABLED`) pada seluruh **9 tabel** (`districts`, `villages`, `candidates`, `admin_profiles`, `system_settings`, `operators`, `tps_submissions`, `tps_vote_entries`, `audit_logs`).
 - [ ] Private Storage Bucket **`c1-evidences`** aktif dengan `public = false`, batas ukuran `5 MB`, dan hanya menerima `image/jpeg`, `image/png`, `image/webp`.
 - [ ] Tabel `public.tps_submissions` masuk ke publication `supabase_realtime`.
@@ -129,9 +133,28 @@ pnpm dlx vercel --prod
 
 ### Tahap C — Konfigurasi Hari-H di `/admin/settings`
 - [ ] Login ke `/admin/login` lalu buka `/admin/settings`.
-- [ ] Atur **Tanggal Pelaksanaan (WITA)** sesuai hari pemungutan suara (`YYYY-MM-DD`).
-- [ ] Pilih **Mode Akses Operator** sesuai arahan pimpinan (`PIN`, `PASSWORD`, `MAGIC_LINK`, atau `ALL`).
-- [ ] Pastikan status **Tutup Pelaksanaan Manual** dalam keadaan **Tidak Aktif (`false`)** agar jendela input terbuka saat tanggal WITA cocok.
+- [ ] Atur **Tanggal Pelaksanaan (WITA)** sesuai hari pemungutan suara (`YYYY-MM-DD`) dan **Jam Mulai Penghitungan Suara (WITA)** (default **`14:00` WITA** / jam 2 siang).
+- [ ] Pilih **Mode Akses Operator** (direkomendasikan **`MAGIC_LINK`** agar bebas tebak kode TPS dan terlindungi pembatasan 1 sesi aktif tunggal).
+- [ ] Saat membagikan Magic Link ke 706 Operator via WhatsApp, sertakan instruksi singkat: *"Buka link sekali di Chrome/Safari dan jangan diteruskan ke orang lain."*
+- [ ] Pastikan status **Tutup Pelaksanaan Manual** dalam keadaan **Tidak Aktif (`false`)** agar jendela input terbuka saat tanggal & jam WITA tercapai.
+
+### Tahap D — Konfigurasi Vercel Firewall (Proteksi *Traffic Boom* di Level Jaringan — Hobby Plan)
+> Konfigurasi dilakukan langsung di **Vercel Dashboard → Project → Firewall** tanpa perlu redeploy kode.
+
+- [ ] **Pasang 1 Rule Rate Limiting (Jatah Gratis Hobby Plan) pada Login Operator:**
+  1. Buka **Firewall → Configure → + New Rule**, beri nama `rate-limit-operator-login`.
+  2. Blok **If:** `Request Path` → `Equals` → `/api/v1/auth/operator/login` *(opsional klik `AND` untuk menambah `Request Method Equals POST`, namun tidak wajib karena endpoint ini hanya melayani `POST`)*.
+  3. Blok **Rate Limit:**
+     - Strategy: **`Fixed Window`**
+     - Durasi: **`60`** **`seconds`**
+     - Batas: ubah dari `100` menjadi **`25`** atau **`30`** **`requests`**
+     - **Rate Limit By (Keys):** klik dropdown `1 Keys: IP Address`, lalu centang **keduanya**: **`IP Address`** dan **`JA4 Digest`** *(menjadi kombinasi `2 Keys` agar HP Operator di desa yang berbagi 1 IP tower seluler/CGNAT tetap dibedakan per perangkat)*.
+  4. Blok **Then:** biarkan **`Too Many Requests (429)`**.
+  5. Simpan rule, lalu klik **Review Changes** → **Publish**.
+- [ ] **Siapkan *Attack Challenge Mode* (Saklar Darurat Gratis Hobby):**
+  - Biarkan **OFF** saat kondisi normal agar Operator dan masyarakat tidak terhambat.
+  - Aktifkan menjadi **ON** seketika dari menu **Firewall** apabila grafik **Monitoring / Usage** menunjukkan serangan bot / *traffic boom* mendadak (trafik yang ditolak challenge tidak memakan kuota Hobby plan).
+- [ ] **Blokir IP Penyerang (Opsional, maks 10 IP di Hobby):** Jika Audit Logs atau Vercel Logs menunjukkan IP tertentu melakukan spam/login ganda berulang, tambahkan ke IP Blocks (**Deny 403**) lalu **Publish**.
 
 ---
 
