@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import {
   AlertTriangle,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   KeyRound,
@@ -62,6 +64,8 @@ type OperatorSecurityFilter =
   | 'ACTIVE_SESSION'
   | 'LOCKED';
 
+const OPERATORS_PER_PAGE = 25;
+
 function generateSixDigitPin(): string {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
@@ -79,6 +83,7 @@ export default function AdminOperatorsPage() {
   const [filterVillageId, setFilterVillageId] = useState('');
   const [statusFilter, setStatusFilter] = useState<OperatorSecurityFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -204,6 +209,14 @@ export default function AdminOperatorsPage() {
       );
     });
   }, [operators, filterVillageId, statusFilter, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredOperators.length / OPERATORS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pageStartIndex = (safePage - 1) * OPERATORS_PER_PAGE;
+  const paginatedOperators = useMemo(
+    () => filteredOperators.slice(pageStartIndex, pageStartIndex + OPERATORS_PER_PAGE),
+    [filteredOperators, pageStartIndex],
+  );
 
   function openCreateModal() {
     setFormMode('create');
@@ -577,12 +590,15 @@ export default function AdminOperatorsPage() {
           <ToastBanner
             variant="error"
             title={`Terdeteksi ${securityCounts.duplicateAlert} Akun dengan Percobaan Login Ganda`}
-            message="Terdapat akun operator yang sedang aktif di satu HP namun dicoba dipakai login ulang di perangkat/browser lain. Periksa akun tersebut dan konfirmasi ke operator TPS sebelum mencabut sesi atau merotasi Magic Link."
+            message="Terdapat riwayat percobaan login ganda saat akun masih aktif di perangkat lain (peringatan tetap tampil walau operator sudah logout agar Admin mengetahuinya). Setelah konfirmasi, klik Cabut Sesi / Bersihkan Peringatan atau Rotasi / Link Baru."
             action={
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => setStatusFilter('DUPLICATE_ALERT')}
+                onClick={() => {
+                  setStatusFilter('DUPLICATE_ALERT');
+                  setCurrentPage(1);
+                }}
                 className="border-red-300 bg-white text-[#B91C1C] hover:bg-red-50"
               >
                 Tampilkan Akun Bermasalah
@@ -600,7 +616,10 @@ export default function AdminOperatorsPage() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => setStatusFilter('SPAM_LOCKED')}
+                onClick={() => {
+                  setStatusFilter('SPAM_LOCKED');
+                  setCurrentPage(1);
+                }}
                 className="border-red-300 bg-white text-[#B91C1C] hover:bg-red-50"
               >
                 Lihat Akun Terkunci Spam
@@ -626,7 +645,10 @@ export default function AdminOperatorsPage() {
                   <select
                     aria-label="Filter Desa Operator"
                     value={filterVillageId}
-                    onChange={(e) => setFilterVillageId(e.target.value)}
+                    onChange={(e) => {
+                      setFilterVillageId(e.target.value);
+                      setCurrentPage(1);
+                    }}
                     className="min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
                   >
                     <option value="">Semua Desa ({operators.length} akun)</option>
@@ -646,7 +668,10 @@ export default function AdminOperatorsPage() {
                       type="search"
                       placeholder="Cari nama, TPS, kode..."
                       value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setCurrentPage(1);
+                      }}
                       className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
                     />
                   </div>
@@ -675,7 +700,10 @@ export default function AdminOperatorsPage() {
                   <button
                     key={pill.id}
                     type="button"
-                    onClick={() => setStatusFilter(pill.id)}
+                    onClick={() => {
+                      setStatusFilter(pill.id);
+                      setCurrentPage(1);
+                    }}
                     className={
                       statusFilter === pill.id
                         ? 'min-h-[36px] rounded-lg border border-[#0F766E] bg-[#0F766E] px-3 text-xs font-semibold text-white'
@@ -701,8 +729,9 @@ export default function AdminOperatorsPage() {
                 <p className="text-sm text-[#475569]">Belum ada data operator yang cocok.</p>
               </div>
             ) : (
-              <div className="space-y-3">
-                {filteredOperators.map((op) => {
+              <div className="space-y-4">
+                <div className="space-y-3">
+                  {paginatedOperators.map((op) => {
                   const isLocked = op.locked_until !== null;
                   const assignmentText = op.village_name
                     ? op.tps_number
@@ -760,9 +789,13 @@ export default function AdminOperatorsPage() {
                               <span>
                                 Percobaan login perangkat lain ditolak ({op.duplicate_login_attempts}x,
                                 terakhir {formatDateWita(op.last_duplicate_login_at)} • IP:{' '}
-                                {op.last_duplicate_login_ip ?? '-'}). Klik{' '}
-                                <strong>Rotasi / Link Baru</strong> jika tautan bocor, atau{' '}
-                                <strong>Cabut Sesi</strong> bila HP lama mati/ganti perangkat.
+                                {op.last_duplicate_login_ip ?? '-'}).
+                                {!op.has_active_session ? ' (Sesi HP saat ini sudah logout).' : ''}{' '}
+                                Klik <strong>Rotasi / Link Baru</strong> jika tautan bocor, atau{' '}
+                                <strong>
+                                  {op.has_active_session ? 'Cabut Sesi' : 'Bersihkan Peringatan'}
+                                </strong>{' '}
+                                bila sudah aman.
                               </span>
                             </p>
                           )}
@@ -798,7 +831,7 @@ export default function AdminOperatorsPage() {
                               className="border-amber-300 text-[#B45309] hover:bg-amber-50"
                             >
                               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                              Cabut Sesi
+                              {op.has_active_session ? 'Cabut Sesi' : 'Bersihkan Peringatan'}
                             </Button>
                           )}
                           <Button variant="outline" size="sm" onClick={() => openRotateModal(op)}>
@@ -830,6 +863,46 @@ export default function AdminOperatorsPage() {
                     </div>
                   );
                 })}
+                </div>
+
+                {totalPages > 1 && (
+                  <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 pt-4 sm:flex-row">
+                    <p className="text-xs text-[#475569] tabular-nums">
+                      Menampilkan{' '}
+                      <strong className="text-[#0F172A]">
+                        {pageStartIndex + 1}–
+                        {Math.min(pageStartIndex + OPERATORS_PER_PAGE, filteredOperators.length)}
+                      </strong>{' '}
+                      dari <strong className="text-[#0F172A]">{filteredOperators.length}</strong>{' '}
+                      operator
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={safePage <= 1}
+                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                      >
+                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                        Sebelumnya
+                      </Button>
+                      <span className="px-2 text-xs font-semibold text-[#0F172A] tabular-nums">
+                        Halaman {safePage} / {totalPages}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={safePage >= totalPages}
+                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                      >
+                        Berikutnya
+                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </CardContent>

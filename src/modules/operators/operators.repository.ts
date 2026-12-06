@@ -66,20 +66,33 @@ export function toPublicOperator(row: OperatorWithVillage): PublicOperator {
 export class OperatorsRepository {
   async listAll(filters?: { villageId?: string }): Promise<PublicOperator[]> {
     const supabase = createAdminClient();
-    let query = supabase
-      .from('operators')
-      .select('*, villages(name)')
-      .order('village_id', { ascending: true, nullsFirst: true })
-      .order('tps_number', { ascending: true, nullsFirst: true })
-      .order('created_at', { ascending: false });
+    const pageSize = 1000;
+    const allRows: OperatorWithVillage[] = [];
+    let from = 0;
 
-    if (filters?.villageId) {
-      query = query.eq('village_id', filters.villageId);
+    while (true) {
+      let query = supabase
+        .from('operators')
+        .select('*, villages(name)')
+        .order('village_id', { ascending: true, nullsFirst: true })
+        .order('tps_number', { ascending: true, nullsFirst: true })
+        .order('created_at', { ascending: false })
+        .range(from, from + pageSize - 1);
+
+      if (filters?.villageId) {
+        query = query.eq('village_id', filters.villageId);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+
+      const batch = (data as OperatorWithVillage[]) ?? [];
+      allRows.push(...batch);
+      if (batch.length < pageSize) break;
+      from += pageSize;
     }
 
-    const { data, error } = await query;
-    if (error) throw error;
-    return ((data as OperatorWithVillage[]) ?? []).map(toPublicOperator);
+    return allRows.map(toPublicOperator);
   }
 
   async findRowById(id: string): Promise<OperatorWithVillage | null> {
