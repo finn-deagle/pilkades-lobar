@@ -69,6 +69,8 @@ export interface OperatorRow {
   duplicate_login_attempts: number;
   last_duplicate_login_at: string | null;
   last_duplicate_login_ip: string | null;
+  spam_locked_at: string | null;
+  spam_lock_reason: string | null;
   failed_attempts: number;
   locked_until: string | null;
   is_active: boolean;

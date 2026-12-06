@@ -165,7 +165,7 @@
 
 #### 2.8 Simpan / Perbarui Suara Live (`DRAFT`)
 - **Endpoint:** `PUT /api/v1/operator/tps/draft`
-- **Deskripsi:** Menyimpan atau memperbarui perolehan suara secara *idempotent UPSERT* pada kunci unik `(village_id, tps_number)`. Ditolak jika jadwal terkunci atau status TPS sudah `MENUNGGU_VERIFIKASI` / `TERVERIFIKASI`.
+- **Deskripsi:** Menyimpan atau memperbarui perolehan suara secara *idempotent UPSERT* pada kunci unik `(village_id, tps_number)`. Dilengkapi pengaman **2 tingkat** terhadap skrip/spam: batas wajar **15x / menit** (`429 RATE_LIMITED`) dan **Auto-Lock akun** jika melebihi **30x / menit** (`is_active = false`, sesi dicabut, dicatat ke `audit_logs`). Ditolak jika jadwal terkunci atau status TPS sudah `MENUNGGU_VERIFIKASI` / `TERVERIFIKASI`.
 - **Request Body:**
   ```json
   {
@@ -183,7 +183,7 @@
 #### 2.9 Unggah Foto Bukti Form C1
 - **Endpoint:** `POST /api/v1/operator/tps/c1-upload`
 - **Content-Type:** `multipart/form-data` (`village_id`, `tps_number`, `file`: JPEG/PNG/WebP $\le 5\text{ MB}$).
-- **Deskripsi:** Memvalidasi *rate limit* (maks 10x/10 menit per operator), memeriksa *magic bytes*, memvalidasi resolusi aman ($\le 6000\times 6000$ px), melakukan *re-encoding* bersih via `sharp` (menghapus EXIF/GPS & payload *polyglot*), menyimpan file dengan nama UUID ke private bucket `c1-evidences`, dan mengaitkannya ke `tps_submissions.c1_photo_path` (membuat record `DRAFT` jika belum ada).
+- **Deskripsi:** Memvalidasi *rate limit* 2 tingkat (**maks 5x / 10 menit** untuk toleransi foto ulang buram $\to$ `429 RATE_LIMITED`; **> 12x / 10 menit** $\to$ **Auto-Lock akun**), memeriksa *magic bytes*, memvalidasi resolusi aman ($\le 6000\times 6000$ px), melakukan *re-encoding* bersih via `sharp` (menghapus EXIF/GPS & payload *polyglot*), menyimpan file dengan nama UUID ke private bucket `c1-evidences`, dan mengaitkannya ke `tps_submissions.c1_photo_path` (membuat record `DRAFT` jika belum ada).
 - **HTTP Status Code:** `200 OK`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden` (`SCHEDULE_LOCKED`), `409 Conflict` (`TPS_ALREADY_SUBMITTED`), `429 Too Many Requests` (`RATE_LIMITED`).
 
 #### 2.10 Submit Final & Kunci Data TPS

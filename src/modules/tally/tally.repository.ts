@@ -296,17 +296,57 @@ export class TallyRepository {
     return data ?? null;
   }
 
-  async countRecentC1Uploads(operatorId: string, sinceIso: string): Promise<number> {
+  async countRecentOperatorActions(
+    operatorId: string,
+    actions: string[],
+    sinceIso: string,
+  ): Promise<number> {
     const supabase = createAdminClient();
     const { count, error } = await supabase
       .from('audit_logs')
       .select('id', { count: 'exact', head: true })
       .eq('actor_type', 'OPERATOR')
       .eq('actor_id', operatorId)
-      .eq('action', 'TPS_C1_UPLOADED')
+      .in('action', actions)
       .gte('created_at', sinceIso);
 
     if (error) throw new Error(error.message);
     return count ?? 0;
+  }
+
+  async autoLockSpamOperator(params: {
+    operatorId: string;
+    nextTokenVersion: number;
+    reason: string;
+    lockedAtIso: string;
+  }): Promise<void> {
+    const supabase = createAdminClient();
+    const { error } = await supabase
+      .from('operators')
+      .update({
+        is_active: false,
+        token_version: params.nextTokenVersion,
+        active_session_id: null,
+        active_session_expires_at: null,
+        spam_locked_at: params.lockedAtIso,
+        spam_lock_reason: params.reason,
+      })
+      .eq('id', params.operatorId);
+
+    if (error) {
+      if (error.message?.includes('spam_locked_at')) {
+        await supabase
+          .from('operators')
+          .update({
+            is_active: false,
+            token_version: params.nextTokenVersion,
+            active_session_id: null,
+            active_session_expires_at: null,
+          })
+          .eq('id', params.operatorId);
+        return;
+      }
+      throw new Error(error.message);
+    }
   }
 }

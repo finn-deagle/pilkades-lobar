@@ -175,7 +175,7 @@ flowchart LR
 | `SCHEDULE_LOCKED` | `403` | Tanggal hari ini (WITA) $\neq$ `election_date` atau Admin mengaktifkan *Tutup Pelaksanaan* | Admin memeriksa `/admin/settings` untuk mencocokkan tanggal pelaksanaan & status kunci |
 | `TPS_ALREADY_SUBMITTED` | `409` | Operator mencoba mengubah draft TPS yang sudah *Submit Final* | Hubungi Admin kecamatan/kabupaten untuk koreksi via `/admin` |
 | `C1_PHOTO_REQUIRED` | `400` | Operator menekan *Submit Final* sebelum mengunggah foto Form C1 | Unggah foto Form C1 (JPG/PNG/WebP) terlebih dahulu |
-| `RATE_LIMITED` | `429` | Operator mengunggah foto Form C1 melebihi 10 kali dalam 10 menit | Tunggu beberapa menit sebelum mengunggah ulang |
+| `RATE_LIMITED` | `429` | Operator menyimpan draft $> 15$ kali/menit atau mengunggah foto Form C1 $> 5$ kali dalam 10 menit *(pada spam ekstrem $>30$/menit atau $>12$/10 menit akun otomatis dibekukan)* | Tunggu sebentar sebelum mencoba lagi (atau hubungi Admin untuk mengaktifkan ulang bila terkena *Auto-Lock Spam*) |
 | `ACCOUNT_LOCKED` | `429` | Terjadi 5x percobaan login Operator gagal berturut-turut | Tunggu 15 menit atau minta Admin klik **Buka Kunci** di `/admin/operators` |
 | `INVALID_AUTH_MODE` | `403` | Metode login (PIN/Password/Link) tidak sesuai mode aktif di `/admin/settings` | Gunakan metode yang aktif atau minta Admin mengaktifkan mode `ALL` |
 | `VALIDATION_ERROR` | `400` | Format file foto palsu/rusak (non-JPG/PNG/WebP), ukuran $> 5\text{ MB}$, resolusi $> 6000\text{ px}$, atau angka negatif | Ambil ulang foto langsung via tombol **Ambil Foto Kamera** & periksa angka |

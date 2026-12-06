@@ -260,6 +260,8 @@ export class OperatorsService {
         | 'token_version'
         | 'active_session_id'
         | 'active_session_expires_at'
+        | 'spam_locked_at'
+        | 'spam_lock_reason'
         | 'failed_attempts'
         | 'locked_until'
         | 'is_active'
@@ -281,11 +283,18 @@ export class OperatorsService {
         patch.token_version = existing.token_version + 1;
         patch.active_session_id = null;
         patch.active_session_expires_at = null;
+      } else {
+        patch.spam_locked_at = null;
+        patch.spam_lock_reason = null;
+        patch.failed_attempts = 0;
+        patch.locked_until = null;
       }
     }
     if (dto.unlock_account === true) {
       patch.failed_attempts = 0;
       patch.locked_until = null;
+      patch.spam_locked_at = null;
+      patch.spam_lock_reason = null;
     }
 
     try {
@@ -357,6 +366,8 @@ export class OperatorsService {
         | 'duplicate_login_attempts'
         | 'last_duplicate_login_at'
         | 'last_duplicate_login_ip'
+        | 'spam_locked_at'
+        | 'spam_lock_reason'
         | 'failed_attempts'
         | 'locked_until'
       >
@@ -367,6 +378,8 @@ export class OperatorsService {
       duplicate_login_attempts: 0,
       last_duplicate_login_at: null,
       last_duplicate_login_ip: null,
+      spam_locked_at: null,
+      spam_lock_reason: null,
       failed_attempts: 0,
       locked_until: null,
     };

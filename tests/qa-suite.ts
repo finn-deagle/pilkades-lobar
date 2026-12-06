@@ -40,6 +40,13 @@ import { hasActiveOperatorSession } from '@/lib/auth/guards';
 import { signOperatorSession, verifyOperatorSessionToken } from '@/lib/auth/operator-session';
 import { RecapService } from '@/modules/recap/recap.service';
 import {
+  C1_HARD_AUTOLOCK_LIMIT,
+  C1_SOFT_LIMIT,
+  DRAFT_HARD_AUTOLOCK_LIMIT,
+  DRAFT_SOFT_LIMIT,
+  evaluateSpamThreshold,
+} from '@/modules/tally/spam-guard';
+import {
   SubmitTpsSchema,
   UpsertDraftSchema,
 } from '@/modules/tally/tally.dto';
@@ -158,6 +165,20 @@ describe('TC-VAL & TC-AUTH: Zod Strict Validators, Formatters & JWT Tamper Check
         .success,
       true,
     );
+
+    assert.equal(evaluateSpamThreshold(0, DRAFT_SOFT_LIMIT, DRAFT_HARD_AUTOLOCK_LIMIT), 'ALLOW');
+    assert.equal(evaluateSpamThreshold(14, DRAFT_SOFT_LIMIT, DRAFT_HARD_AUTOLOCK_LIMIT), 'ALLOW');
+    assert.equal(
+      evaluateSpamThreshold(15, DRAFT_SOFT_LIMIT, DRAFT_HARD_AUTOLOCK_LIMIT),
+      'RATE_LIMITED',
+    );
+    assert.equal(
+      evaluateSpamThreshold(30, DRAFT_SOFT_LIMIT, DRAFT_HARD_AUTOLOCK_LIMIT),
+      'AUTO_LOCK',
+    );
+    assert.equal(evaluateSpamThreshold(4, C1_SOFT_LIMIT, C1_HARD_AUTOLOCK_LIMIT), 'ALLOW');
+    assert.equal(evaluateSpamThreshold(5, C1_SOFT_LIMIT, C1_HARD_AUTOLOCK_LIMIT), 'RATE_LIMITED');
+    assert.equal(evaluateSpamThreshold(12, C1_SOFT_LIMIT, C1_HARD_AUTOLOCK_LIMIT), 'AUTO_LOCK');
   });
 
   it('TC-AUTH-001: JWT Operator menyimpan village_id + tps_number + sid, cek sesi aktif tunggal & tolak token termodifikasi', async () => {

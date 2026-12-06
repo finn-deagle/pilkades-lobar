@@ -55,7 +55,12 @@ interface GenerateVillageResponse {
   credentials: GeneratedTpsCredential[];
 }
 
-type OperatorSecurityFilter = 'ALL' | 'DUPLICATE_ALERT' | 'ACTIVE_SESSION' | 'LOCKED';
+type OperatorSecurityFilter =
+  | 'ALL'
+  | 'DUPLICATE_ALERT'
+  | 'SPAM_LOCKED'
+  | 'ACTIVE_SESSION'
+  | 'LOCKED';
 
 function generateSixDigitPin(): string {
   return String(Math.floor(100000 + Math.random() * 900000));
@@ -165,14 +170,16 @@ export default function AdminOperatorsPage() {
 
   const securityCounts = useMemo(() => {
     let duplicateAlert = 0;
+    let spamLocked = 0;
     let activeSession = 0;
     let locked = 0;
     for (const op of operators) {
       if (op.duplicate_login_attempts > 0) duplicateAlert += 1;
+      if (op.spam_locked_at !== null) spamLocked += 1;
       if (op.has_active_session) activeSession += 1;
       if (op.locked_until !== null) locked += 1;
     }
-    return { duplicateAlert, activeSession, locked };
+    return { duplicateAlert, spamLocked, activeSession, locked };
   }, [operators]);
 
   const filteredOperators = useMemo(() => {
@@ -183,6 +190,7 @@ export default function AdminOperatorsPage() {
         return false;
       }
       if (statusFilter === 'DUPLICATE_ALERT' && op.duplicate_login_attempts <= 0) return false;
+      if (statusFilter === 'SPAM_LOCKED' && op.spam_locked_at === null) return false;
       if (statusFilter === 'ACTIVE_SESSION' && !op.has_active_session) return false;
       if (statusFilter === 'LOCKED' && op.locked_until === null) return false;
       if (!q) return true;
@@ -583,6 +591,24 @@ export default function AdminOperatorsPage() {
           />
         )}
 
+        {securityCounts.spamLocked > 0 && (
+          <ToastBanner
+            variant="error"
+            title={`Terdeteksi ${securityCounts.spamLocked} Akun Dibekukan Otomatis (Auto-Lock Spam)`}
+            message="Terdapat akun operator yang mengirim request simpan draft atau unggah C1 berulang secara tidak wajar sehingga dinonaktifkan otomatis oleh sistem."
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setStatusFilter('SPAM_LOCKED')}
+                className="border-red-300 bg-white text-[#B91C1C] hover:bg-red-50"
+              >
+                Lihat Akun Terkunci Spam
+              </Button>
+            }
+          />
+        )}
+
         <Card>
           <CardHeader>
             <div className="flex flex-col gap-3">
@@ -634,6 +660,10 @@ export default function AdminOperatorsPage() {
                     {
                       id: 'DUPLICATE_ALERT',
                       label: `Peringatan Login Ganda (${securityCounts.duplicateAlert})`,
+                    },
+                    {
+                      id: 'SPAM_LOCKED',
+                      label: `Auto-Lock Spam (${securityCounts.spamLocked})`,
                     },
                     {
                       id: 'ACTIVE_SESSION',
@@ -698,6 +728,7 @@ export default function AdminOperatorsPage() {
                                 Peringatan Login Ganda ({op.duplicate_login_attempts}x)
                               </Badge>
                             )}
+                            {op.spam_locked_at && <Badge variant="locked">Auto-Lock Spam</Badge>}
                             {isLocked && <Badge variant="locked">Terkunci Brute-Force</Badge>}
                           </div>
 
@@ -732,6 +763,17 @@ export default function AdminOperatorsPage() {
                                 {op.last_duplicate_login_ip ?? '-'}). Klik{' '}
                                 <strong>Rotasi / Link Baru</strong> jika tautan bocor, atau{' '}
                                 <strong>Cabut Sesi</strong> bila HP lama mati/ganti perangkat.
+                              </span>
+                            </p>
+                          )}
+                          {op.spam_locked_at && (
+                            <p className="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-[#B91C1C]">
+                              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <span>
+                                Dibekukan otomatis pada {formatDateWita(op.spam_locked_at)} —{' '}
+                                {op.spam_lock_reason ?? 'Terdeteksi aktivitas spam/bot berlebih'}.
+                                Konfirmasi operator TPS lalu klik <strong>Aktifkan</strong> atau{' '}
+                                <strong>Rotasi / Link Baru</strong>.
                               </span>
                             </p>
                           )}

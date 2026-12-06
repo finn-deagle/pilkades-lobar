@@ -19,6 +19,8 @@ export interface PublicOperator {
   duplicate_login_attempts: number;
   last_duplicate_login_at: string | null;
   last_duplicate_login_ip: string | null;
+  spam_locked_at: string | null;
+  spam_lock_reason: string | null;
   failed_attempts: number;
   locked_until: string | null;
   is_active: boolean;
@@ -50,6 +52,8 @@ export function toPublicOperator(row: OperatorWithVillage): PublicOperator {
     duplicate_login_attempts: row.duplicate_login_attempts ?? 0,
     last_duplicate_login_at: row.last_duplicate_login_at ?? null,
     last_duplicate_login_ip: row.last_duplicate_login_ip ?? null,
+    spam_locked_at: row.spam_locked_at ?? null,
+    spam_lock_reason: row.spam_lock_reason ?? null,
     failed_attempts: row.failed_attempts,
     locked_until: row.locked_until,
     is_active: row.is_active,
@@ -208,6 +212,8 @@ export class OperatorsRepository {
         | 'duplicate_login_attempts'
         | 'last_duplicate_login_at'
         | 'last_duplicate_login_ip'
+        | 'spam_locked_at'
+        | 'spam_lock_reason'
         | 'failed_attempts'
         | 'locked_until'
         | 'is_active'

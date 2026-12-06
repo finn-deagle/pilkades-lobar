@@ -1,5 +1,14 @@
 import type { AuthenticatedOperator } from '@/lib/auth/guards';
 import { recordAuditLog } from '@/modules/audit/audit.service';
+import {
+  C1_HARD_AUTOLOCK_LIMIT,
+  C1_SOFT_LIMIT,
+  C1_WINDOW_MS,
+  DRAFT_HARD_AUTOLOCK_LIMIT,
+  DRAFT_SOFT_LIMIT,
+  DRAFT_WINDOW_MS,
+  evaluateSpamThreshold,
+} from '@/modules/tally/spam-guard';
 import { C1StorageService } from '@/modules/tally/storage.service';
 import type { SubmitTpsDTO, UpsertDraftDTO } from '@/modules/tally/tally.dto';
 import {
@@ -73,6 +82,88 @@ export class TallyService {
     }
 
     return { ok: true, data: { village } };
+  }
+
+  private async enforceOperatorWriteGuard(params: {
+    operator: AuthenticatedOperator;
+    windowMs: number;
+    softLimit: number;
+    hardAutoLockLimit: number;
+    actions: string[];
+    rateLimitedAction: string;
+    rateLimitMessage: string;
+    endpointLabel: string;
+    autoLockReason: string;
+    autoLockClientMessage: string;
+    auditContext: Record<string, unknown>;
+    ipAddress: string | null;
+  }): Promise<{ ok: true } | { ok: false; code: ApiErrorCode; message: string; status: number }> {
+    const windowStartIso = new Date(Date.now() - params.windowMs).toISOString();
+    const recentCount = await this.repo.countRecentOperatorActions(
+      params.operator.id,
+      params.actions,
+      windowStartIso,
+    );
+    const outcome = evaluateSpamThreshold(
+      recentCount,
+      params.softLimit,
+      params.hardAutoLockLimit,
+    );
+
+    if (outcome === 'AUTO_LOCK') {
+      await this.repo.autoLockSpamOperator({
+        operatorId: params.operator.id,
+        nextTokenVersion: params.operator.token_version + 1,
+        reason: params.autoLockReason,
+        lockedAtIso: new Date().toISOString(),
+      });
+      await recordAuditLog({
+        actorType: 'OPERATOR',
+        actorId: params.operator.id,
+        actorName: params.operator.full_name,
+        action: 'OPERATOR_SPAM_AUTOLOCKED',
+        entityType: 'operators',
+        entityId: params.operator.id,
+        payload: {
+          endpoint: params.endpointLabel,
+          recent_count: recentCount,
+          window_seconds: Math.round(params.windowMs / 1000),
+          reason: params.autoLockReason,
+          ...params.auditContext,
+        },
+        ipAddress: params.ipAddress,
+      });
+      return {
+        ok: false,
+        code: 'FORBIDDEN',
+        message: params.autoLockClientMessage,
+        status: 403,
+      };
+    }
+
+    if (outcome === 'RATE_LIMITED') {
+      await recordAuditLog({
+        actorType: 'OPERATOR',
+        actorId: params.operator.id,
+        actorName: params.operator.full_name,
+        action: params.rateLimitedAction,
+        entityType: 'operators',
+        entityId: params.operator.id,
+        payload: {
+          recent_count: recentCount,
+          ...params.auditContext,
+        },
+        ipAddress: params.ipAddress,
+      });
+      return {
+        ok: false,
+        code: 'RATE_LIMITED',
+        message: params.rateLimitMessage,
+        status: 429,
+      };
+    }
+
+    return { ok: true };
   }
 
   async getOperatorVillages(operator: AuthenticatedOperator, schedule: ScheduleStatus) {
@@ -250,6 +341,23 @@ export class TallyService {
     );
     if (!scopeCheck.ok) return scopeCheck;
 
+    const spamCheck = await this.enforceOperatorWriteGuard({
+      operator,
+      windowMs: DRAFT_WINDOW_MS,
+      softLimit: DRAFT_SOFT_LIMIT,
+      hardAutoLockLimit: DRAFT_HARD_AUTOLOCK_LIMIT,
+      actions: ['TPS_DRAFT_SAVED', 'TPS_DRAFT_RATE_LIMITED'],
+      rateLimitedAction: 'TPS_DRAFT_RATE_LIMITED',
+      rateLimitMessage: `Terlalu sering menyimpan draft (maksimal ${DRAFT_SOFT_LIMIT} kali per menit). Tunggu sebentar sebelum mencoba lagi.`,
+      endpointLabel: 'PUT /api/v1/operator/tps/draft',
+      autoLockReason: `Spam simpan draft berlebih (>${DRAFT_HARD_AUTOLOCK_LIMIT}x dalam 1 menit)`,
+      autoLockClientMessage:
+        'Akun dibekukan otomatis karena terdeteksi aktivitas spam berlebih saat menyimpan draft. Hubungi Admin untuk verifikasi & pemulihan akun.',
+      auditContext: { village_id: dto.village_id, tps_number: dto.tps_number },
+      ipAddress,
+    });
+    if (!spamCheck.ok) return spamCheck;
+
     const candidates = await this.repo.listActiveCandidatesByVillageIds([dto.village_id]);
     if (candidates.length === 0) {
       return {
@@ -356,16 +464,22 @@ export class TallyService {
       };
     }
 
-    const windowStartIso = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-    const recentUploads = await this.repo.countRecentC1Uploads(operator.id, windowStartIso);
-    if (recentUploads >= 10) {
-      return {
-        ok: false as const,
-        code: 'RATE_LIMITED' as const,
-        message: 'Terlalu banyak percobaan unggah foto Form C1 (maksimal 10 kali per 10 menit). Silakan tunggu sebentar.',
-        status: 429,
-      };
-    }
+    const spamCheck = await this.enforceOperatorWriteGuard({
+      operator,
+      windowMs: C1_WINDOW_MS,
+      softLimit: C1_SOFT_LIMIT,
+      hardAutoLockLimit: C1_HARD_AUTOLOCK_LIMIT,
+      actions: ['TPS_C1_UPLOADED', 'TPS_C1_RATE_LIMITED'],
+      rateLimitedAction: 'TPS_C1_RATE_LIMITED',
+      rateLimitMessage: `Terlalu banyak percobaan unggah foto Form C1 (maksimal ${C1_SOFT_LIMIT} kali per 10 menit). Silakan tunggu sebentar.`,
+      endpointLabel: 'POST /api/v1/operator/tps/c1-upload',
+      autoLockReason: `Spam unggah foto Form C1 berlebih (>${C1_HARD_AUTOLOCK_LIMIT}x dalam 10 menit)`,
+      autoLockClientMessage:
+        'Akun dibekukan otomatis karena terdeteksi aktivitas spam berlebih saat mengunggah foto Form C1. Hubungi Admin untuk verifikasi & pemulihan akun.',
+      auditContext: { village_id: params.villageId, tps_number: params.tpsNumber },
+      ipAddress,
+    });
+    if (!spamCheck.ok) return spamCheck;
 
     const uploaded = await this.storage.uploadC1Image(params);
     if (!uploaded.ok) return uploaded;
@@ -458,6 +572,23 @@ export class TallyService {
       dto.tps_number,
     );
     if (!scopeCheck.ok) return scopeCheck;
+
+    const spamCheck = await this.enforceOperatorWriteGuard({
+      operator,
+      windowMs: DRAFT_WINDOW_MS,
+      softLimit: DRAFT_SOFT_LIMIT,
+      hardAutoLockLimit: DRAFT_HARD_AUTOLOCK_LIMIT,
+      actions: ['TPS_DRAFT_SAVED', 'TPS_DRAFT_RATE_LIMITED'],
+      rateLimitedAction: 'TPS_DRAFT_RATE_LIMITED',
+      rateLimitMessage: `Terlalu sering menyimpan draft (maksimal ${DRAFT_SOFT_LIMIT} kali per menit). Tunggu sebentar sebelum mencoba lagi.`,
+      endpointLabel: 'PUT /api/v1/operator/tps/draft',
+      autoLockReason: `Spam simpan draft berlebih (>${DRAFT_HARD_AUTOLOCK_LIMIT}x dalam 1 menit)`,
+      autoLockClientMessage:
+        'Akun dibekukan otomatis karena terdeteksi aktivitas spam berlebih saat menyimpan draft. Hubungi Admin untuk verifikasi & pemulihan akun.',
+      auditContext: { village_id: dto.village_id, tps_number: dto.tps_number },
+      ipAddress,
+    });
+    if (!spamCheck.ok) return spamCheck;
 
     const submission = await this.repo.findSubmission(dto.village_id, dto.tps_number);
     if (!submission) {

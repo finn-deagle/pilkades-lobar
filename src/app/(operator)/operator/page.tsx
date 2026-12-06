@@ -1063,7 +1063,8 @@ export default function OperatorTallyPage() {
                               Belum ada foto bukti Form C1
                             </p>
                             <p className="mt-0.5 text-[11px] text-[#475569]">
-                              Format diperbolehkan: JPG, PNG, atau WebP (maks. 5 MB).
+                              Unggah 1x setelah penghitungan selesai &amp; sebelum Submit Final
+                              (JPG, PNG, atau WebP maks. 5 MB).
                             </p>
                           </div>
                         )}

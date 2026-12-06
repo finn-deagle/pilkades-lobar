@@ -88,6 +88,8 @@ erDiagram
         integer duplicate_login_attempts
         timestamptz last_duplicate_login_at
         varchar last_duplicate_login_ip
+        timestamptz spam_locked_at
+        text spam_lock_reason
         smallint failed_attempts
         timestamptz locked_until
         boolean is_active
@@ -234,6 +236,8 @@ erDiagram
 | `duplicate_login_attempts` | `INTEGER` | No | `0` | Index | Jumlah percobaan login ganda yang ditolak selama sesi lain aktif |
 | `last_duplicate_login_at` | `TIMESTAMPTZ` | Yes | `NULL` | - | Waktu percobaan login ganda terakhir |
 | `last_duplicate_login_ip` | `VARCHAR(64)` | Yes | `NULL` | - | Alamat IP percobaan login ganda terakhir |
+| `spam_locked_at` | `TIMESTAMPTZ` | Yes | `NULL` | - | Waktu akun dibekukan otomatis oleh sistem (*Auto-Lock Spam*) |
+| `spam_lock_reason` | `TEXT` | Yes | `NULL` | - | Alasan pembekuan otomatis (spam draft / unggah C1 berlebih) |
 | `failed_attempts` | `SMALLINT` | No | `0` | - | Penghitung gagal login beruntun |
 | `locked_until` | `TIMESTAMPTZ` | Yes | `NULL` | - | Batas waktu penguncian sementara brute-force |
 | `is_active` | `BOOLEAN` | No | `TRUE` | Index | Status aktif kredensial operator |
