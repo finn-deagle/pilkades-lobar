@@ -97,11 +97,11 @@
     "message": "Login operator berhasil"
   }
   ```
-- **HTTP Status Code:** `200 OK`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden` (`INVALID_AUTH_MODE`), `429 Too Many Requests` (`ACCOUNT_LOCKED`).
+- **HTTP Status Code:** `200 OK`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden` (`INVALID_AUTH_MODE`), `409 Conflict` (`SESSION_ALREADY_ACTIVE` bila akun masih aktif di perangkat lain), `429 Too Many Requests` (`ACCOUNT_LOCKED`).
 
 #### 2.3 Logout & Cek Sesi Aktif
 - `POST /api/v1/auth/admin/logout` (`200 OK`) — Menghapus sesi Supabase Auth Admin.
-- `POST /api/v1/auth/operator/logout` (`200 OK`) — Menghapus cookie `pilkades_op_session`.
+- `POST /api/v1/auth/operator/logout` (`200 OK`) — Mengosongkan `active_session_id` di database & menghapus cookie `pilkades_op_session` sehingga akun bisa dipakai login di perangkat lain.
 - `GET /api/v1/auth/session` (`200 OK`) — Mengembalikan informasi sesi aktif (Admin/Operator/Guest), `operator_auth_mode` aktif, dan status jadwal WITA saat ini.
 
 ---
@@ -281,7 +281,8 @@
 #### 2.16 Manajemen Operator
 - `GET /api/v1/admin/operators` | `POST /api/v1/admin/operators` | `PATCH /api/v1/admin/operators/{id}` | `DELETE /api/v1/admin/operators/{id}` (mendukung penugasan per TPS `village_id` + `tps_number`).
 - `POST /api/v1/admin/operators/generate-village` — Men-generate akun operator otomatis untuk setiap TPS (`1..tps_count`) di desa terpilih beserta kredensial awal (PIN, Password, dan Magic Link).
-- `POST /api/v1/admin/operators/{id}/rotate-credentials` — Mereset password, PIN, atau menerbitkan ulang token Magic Link baru (meningkatkan `token_version` untuk mencabut sesi lama).
+- `POST /api/v1/admin/operators/{id}/revoke-session` — Mencabut sesi HP aktif & membersihkan peringatan login ganda tanpa mengubah PIN, Password, atau Magic Link yang sudah dimiliki operator.
+- `POST /api/v1/admin/operators/{id}/rotate-credentials` — Mereset password, PIN, atau menerbitkan ulang token Magic Link baru (meningkatkan `token_version`, mengosongkan sesi aktif, dan membersihkan peringatan login ganda).
 
 #### 2.17 Pengaturan Jadwal & Mode Akses
 - `GET /api/v1/admin/settings` — Mengambil `election_date`, `election_start_time` (default `'14:00'`), `is_manually_closed`, `operator_auth_mode`, dan status jendela input WITA saat ini.

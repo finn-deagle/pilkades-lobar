@@ -1,3 +1,4 @@
+import { hasActiveOperatorSession } from '@/lib/auth/guards';
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { OperatorRow } from '@/shared/types/database';
 
@@ -13,6 +14,11 @@ export interface PublicOperator {
   has_pin: boolean;
   has_magic_link: boolean;
   token_version: number;
+  has_active_session: boolean;
+  active_session_expires_at: string | null;
+  duplicate_login_attempts: number;
+  last_duplicate_login_at: string | null;
+  last_duplicate_login_ip: string | null;
   failed_attempts: number;
   locked_until: string | null;
   is_active: boolean;
@@ -26,6 +32,7 @@ type OperatorWithVillage = OperatorRow & {
 };
 
 export function toPublicOperator(row: OperatorWithVillage): PublicOperator {
+  const activeSession = hasActiveOperatorSession(row);
   return {
     id: row.id,
     full_name: row.full_name,
@@ -38,6 +45,11 @@ export function toPublicOperator(row: OperatorWithVillage): PublicOperator {
     has_pin: Boolean(row.pin_hash),
     has_magic_link: Boolean(row.magic_token_hash),
     token_version: row.token_version,
+    has_active_session: activeSession,
+    active_session_expires_at: activeSession ? row.active_session_expires_at : null,
+    duplicate_login_attempts: row.duplicate_login_attempts ?? 0,
+    last_duplicate_login_at: row.last_duplicate_login_at ?? null,
+    last_duplicate_login_ip: row.last_duplicate_login_ip ?? null,
     failed_attempts: row.failed_attempts,
     locked_until: row.locked_until,
     is_active: row.is_active,
@@ -191,6 +203,11 @@ export class OperatorsRepository {
         | 'pin_hash'
         | 'magic_token_hash'
         | 'token_version'
+        | 'active_session_id'
+        | 'active_session_expires_at'
+        | 'duplicate_login_attempts'
+        | 'last_duplicate_login_at'
+        | 'last_duplicate_login_ip'
         | 'failed_attempts'
         | 'locked_until'
         | 'is_active'

@@ -36,6 +36,7 @@ function loadEnvLocal() {
 
 loadEnvLocal();
 
+import { hasActiveOperatorSession } from '@/lib/auth/guards';
 import { signOperatorSession, verifyOperatorSessionToken } from '@/lib/auth/operator-session';
 import { RecapService } from '@/modules/recap/recap.service';
 import {
@@ -159,13 +160,14 @@ describe('TC-VAL & TC-AUTH: Zod Strict Validators, Formatters & JWT Tamper Check
     );
   });
 
-  it('TC-AUTH-001: JWT Operator menyimpan village_id + tps_number dan menolak token termodifikasi', async () => {
+  it('TC-AUTH-001: JWT Operator menyimpan village_id + tps_number + sid, cek sesi aktif tunggal & tolak token termodifikasi', async () => {
     const token = await signOperatorSession({
       sub: '11111111-1111-4111-8111-111111111111',
       name: 'Operator Uji TPS 5',
       vid: '22222222-2222-4222-8222-222222222222',
       tps: 5,
       tv: 3,
+      sid: 'session-abc-123',
     });
 
     const verified = await verifyOperatorSessionToken(token);
@@ -175,6 +177,27 @@ describe('TC-VAL & TC-AUTH: Zod Strict Validators, Formatters & JWT Tamper Check
     assert.equal(verified.vid, '22222222-2222-4222-8222-222222222222');
     assert.equal(verified.tps, 5);
     assert.equal(verified.tv, 3);
+    assert.equal(verified.sid, 'session-abc-123');
+
+    const nowMs = Date.parse('2026-12-06T06:00:00Z');
+    assert.equal(
+      hasActiveOperatorSession({ active_session_id: null, active_session_expires_at: null }, nowMs),
+      false,
+    );
+    assert.equal(
+      hasActiveOperatorSession(
+        { active_session_id: 'sid-1', active_session_expires_at: '2026-12-06T07:00:00Z' },
+        nowMs,
+      ),
+      true,
+    );
+    assert.equal(
+      hasActiveOperatorSession(
+        { active_session_id: 'sid-1', active_session_expires_at: '2026-12-06T05:59:59Z' },
+        nowMs,
+      ),
+      false,
+    );
 
     const tampered = `${token.slice(0, -4)}zzzz`;
     const rejected = await verifyOperatorSessionToken(tampered);

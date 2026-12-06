@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  AlertTriangle,
   Check,
   Copy,
   Download,
   KeyRound,
   Link2,
   LockOpen,
+  LogOut,
   Pencil,
   Plus,
   Search,
@@ -53,6 +55,8 @@ interface GenerateVillageResponse {
   credentials: GeneratedTpsCredential[];
 }
 
+type OperatorSecurityFilter = 'ALL' | 'DUPLICATE_ALERT' | 'ACTIVE_SESSION' | 'LOCKED';
+
 function generateSixDigitPin(): string {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
@@ -68,6 +72,7 @@ export default function AdminOperatorsPage() {
   const [operators, setOperators] = useState<PublicOperator[]>([]);
   const [villages, setVillages] = useState<VillageOption[]>([]);
   const [filterVillageId, setFilterVillageId] = useState('');
+  const [statusFilter, setStatusFilter] = useState<OperatorSecurityFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
   const [isLoading, setIsLoading] = useState(true);
@@ -158,6 +163,18 @@ export default function AdminOperatorsPage() {
     [villages, villageId],
   );
 
+  const securityCounts = useMemo(() => {
+    let duplicateAlert = 0;
+    let activeSession = 0;
+    let locked = 0;
+    for (const op of operators) {
+      if (op.duplicate_login_attempts > 0) duplicateAlert += 1;
+      if (op.has_active_session) activeSession += 1;
+      if (op.locked_until !== null) locked += 1;
+    }
+    return { duplicateAlert, activeSession, locked };
+  }, [operators]);
+
   const filteredOperators = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return operators.filter((op) => {
@@ -165,6 +182,9 @@ export default function AdminOperatorsPage() {
       if (filterVillageId && filterVillageId !== '__GLOBAL__' && op.village_id !== filterVillageId) {
         return false;
       }
+      if (statusFilter === 'DUPLICATE_ALERT' && op.duplicate_login_attempts <= 0) return false;
+      if (statusFilter === 'ACTIVE_SESSION' && !op.has_active_session) return false;
+      if (statusFilter === 'LOCKED' && op.locked_until === null) return false;
       if (!q) return true;
       const tpsLabel = op.tps_number ? `tps ${op.tps_number}` : '';
       return (
@@ -175,7 +195,7 @@ export default function AdminOperatorsPage() {
         tpsLabel.includes(q)
       );
     });
-  }, [operators, filterVillageId, searchQuery]);
+  }, [operators, filterVillageId, statusFilter, searchQuery]);
 
   function openCreateModal() {
     setFormMode('create');
@@ -463,6 +483,28 @@ export default function AdminOperatorsPage() {
     }
   }
 
+  async function handleRevokeSession(op: PublicOperator) {
+    setFeedback(null);
+    try {
+      await apiClient.post<PublicOperator>(
+        `/api/v1/admin/operators/${op.id}/revoke-session`,
+        {},
+      );
+      await refreshOperators();
+      setFeedback({
+        variant: 'success',
+        title: 'Sesi HP Dicabut',
+        message: `Sesi aktif & peringatan login ganda untuk ${op.full_name} telah dibersihkan tanpa mengubah Magic Link/kredensial.`,
+      });
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        title: 'Gagal Mencabut Sesi',
+        message: err instanceof ApiClientError ? err.message : 'Terjadi kesalahan sistem.',
+      });
+    }
+  }
+
   async function handleConfirmDelete() {
     if (!deletingOp) return;
     setIsSubmitting(true);
@@ -523,46 +565,96 @@ export default function AdminOperatorsPage() {
           />
         )}
 
+        {securityCounts.duplicateAlert > 0 && (
+          <ToastBanner
+            variant="error"
+            title={`Terdeteksi ${securityCounts.duplicateAlert} Akun dengan Percobaan Login Ganda`}
+            message="Terdapat akun operator yang sedang aktif di satu HP namun dicoba dipakai login ulang di perangkat/browser lain. Periksa akun tersebut dan konfirmasi ke operator TPS sebelum mencabut sesi atau merotasi Magic Link."
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setStatusFilter('DUPLICATE_ALERT')}
+                className="border-red-300 bg-white text-[#B91C1C] hover:bg-red-50"
+              >
+                Tampilkan Akun Bermasalah
+              </Button>
+            }
+          />
+        )}
+
         <Card>
           <CardHeader>
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex items-center gap-2">
-                <UserCheck className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
-                <div>
-                  <CardTitle>Daftar Operator ({filteredOperators.length})</CardTitle>
-                  <CardDescription>
-                    Filter berdasarkan desa atau cari kode/username operator TPS.
-                  </CardDescription>
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex items-center gap-2">
+                  <UserCheck className="h-5 w-5 text-[#0F766E]" aria-hidden="true" />
+                  <div>
+                    <CardTitle>Daftar Operator ({filteredOperators.length})</CardTitle>
+                    <CardDescription>
+                      Filter berdasarkan desa, status sesi/keamanan, atau cari kode/nama operator TPS.
+                    </CardDescription>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <select
+                    aria-label="Filter Desa Operator"
+                    value={filterVillageId}
+                    onChange={(e) => setFilterVillageId(e.target.value)}
+                    className="min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
+                  >
+                    <option value="">Semua Desa ({operators.length} akun)</option>
+                    <option value="__GLOBAL__">Lintas Desa / Demo</option>
+                    {villages.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name} ({v.tps_count} TPS)
+                      </option>
+                    ))}
+                  </select>
+                  <div className="relative w-full sm:w-64">
+                    <Search
+                      className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      placeholder="Cari nama, TPS, kode..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
+                    />
+                  </div>
                 </div>
               </div>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <select
-                  aria-label="Filter Desa Operator"
-                  value={filterVillageId}
-                  onChange={(e) => setFilterVillageId(e.target.value)}
-                  className="min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
-                >
-                  <option value="">Semua Desa ({operators.length} akun)</option>
-                  <option value="__GLOBAL__">Lintas Desa / Demo</option>
-                  {villages.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name} ({v.tps_count} TPS)
-                    </option>
-                  ))}
-                </select>
-                <div className="relative w-full sm:w-64">
-                  <Search
-                    className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="search"
-                    placeholder="Cari nama, TPS, kode..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
-                  />
-                </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: 'ALL', label: `Semua (${operators.length})` },
+                    {
+                      id: 'DUPLICATE_ALERT',
+                      label: `Peringatan Login Ganda (${securityCounts.duplicateAlert})`,
+                    },
+                    {
+                      id: 'ACTIVE_SESSION',
+                      label: `Sesi HP Aktif (${securityCounts.activeSession})`,
+                    },
+                    { id: 'LOCKED', label: `Terkunci Brute-Force (${securityCounts.locked})` },
+                  ] as const
+                ).map((pill) => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setStatusFilter(pill.id)}
+                    className={
+                      statusFilter === pill.id
+                        ? 'min-h-[36px] rounded-lg border border-[#0F766E] bg-[#0F766E] px-3 text-xs font-semibold text-white'
+                        : 'min-h-[36px] rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-[#475569] hover:bg-slate-50'
+                    }
+                  >
+                    {pill.label}
+                  </button>
+                ))}
               </div>
             </div>
           </CardHeader>
@@ -600,6 +692,12 @@ export default function AdminOperatorsPage() {
                             <Badge variant={op.is_active ? 'valid' : 'locked'}>
                               {op.is_active ? 'Aktif' : 'Nonaktif'}
                             </Badge>
+                            {op.has_active_session && <Badge variant="pending">Sesi HP Aktif</Badge>}
+                            {op.duplicate_login_attempts > 0 && (
+                              <Badge variant="locked">
+                                Peringatan Login Ganda ({op.duplicate_login_attempts}x)
+                              </Badge>
+                            )}
                             {isLocked && <Badge variant="locked">Terkunci Brute-Force</Badge>}
                           </div>
 
@@ -621,7 +719,22 @@ export default function AdminOperatorsPage() {
 
                           <p className="text-xs text-[#475569]">
                             Login terakhir: {formatDateWita(op.last_login_at)}
+                            {op.has_active_session && op.active_session_expires_at
+                              ? ` • Sesi aktif s.d. ${formatDateWita(op.active_session_expires_at)}`
+                              : ''}
                           </p>
+                          {op.duplicate_login_attempts > 0 && (
+                            <p className="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-[#B91C1C]">
+                              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <span>
+                                Percobaan login perangkat lain ditolak ({op.duplicate_login_attempts}x,
+                                terakhir {formatDateWita(op.last_duplicate_login_at)} • IP:{' '}
+                                {op.last_duplicate_login_ip ?? '-'}). Klik{' '}
+                                <strong>Rotasi / Link Baru</strong> jika tautan bocor, atau{' '}
+                                <strong>Cabut Sesi</strong> bila HP lama mati/ganti perangkat.
+                              </span>
+                            </p>
+                          )}
                         </div>
 
                         <div className="flex flex-wrap gap-2">
@@ -633,6 +746,17 @@ export default function AdminOperatorsPage() {
                             >
                               <LockOpen className="h-3.5 w-3.5" aria-hidden="true" />
                               Buka Kunci
+                            </Button>
+                          )}
+                          {(op.has_active_session || op.duplicate_login_attempts > 0) && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleRevokeSession(op)}
+                              className="border-amber-300 text-[#B45309] hover:bg-amber-50"
+                            >
+                              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                              Cabut Sesi
                             </Button>
                           )}
                           <Button variant="outline" size="sm" onClick={() => openRotateModal(op)}>

@@ -258,6 +258,8 @@ export class OperatorsService {
         | 'username'
         | 'operator_code'
         | 'token_version'
+        | 'active_session_id'
+        | 'active_session_expires_at'
         | 'failed_attempts'
         | 'locked_until'
         | 'is_active'
@@ -277,6 +279,8 @@ export class OperatorsService {
       patch.is_active = dto.is_active;
       if (dto.is_active === false) {
         patch.token_version = existing.token_version + 1;
+        patch.active_session_id = null;
+        patch.active_session_expires_at = null;
       }
     }
     if (dto.unlock_account === true) {
@@ -348,11 +352,21 @@ export class OperatorsService {
         | 'pin_hash'
         | 'magic_token_hash'
         | 'token_version'
+        | 'active_session_id'
+        | 'active_session_expires_at'
+        | 'duplicate_login_attempts'
+        | 'last_duplicate_login_at'
+        | 'last_duplicate_login_ip'
         | 'failed_attempts'
         | 'locked_until'
       >
     > = {
       token_version: existing.token_version + 1,
+      active_session_id: null,
+      active_session_expires_at: null,
+      duplicate_login_attempts: 0,
+      last_duplicate_login_at: null,
+      last_duplicate_login_ip: null,
       failed_attempts: 0,
       locked_until: null,
     };
@@ -406,6 +420,52 @@ export class OperatorsService {
         },
       },
     };
+  }
+
+  async revokeSession(id: string, admin: AdminProfileRow, ip: string | null) {
+    const existing = await this.repo.findRowById(id);
+    if (!existing) {
+      return {
+        ok: false as const,
+        code: 'NOT_FOUND' as const,
+        message: 'Operator tidak ditemukan.',
+        status: 404,
+      };
+    }
+
+    const updated = await this.repo.update(id, {
+      token_version: existing.token_version + 1,
+      active_session_id: null,
+      active_session_expires_at: null,
+      duplicate_login_attempts: 0,
+      last_duplicate_login_at: null,
+      last_duplicate_login_ip: null,
+    });
+
+    if (!updated) {
+      return {
+        ok: false as const,
+        code: 'NOT_FOUND' as const,
+        message: 'Operator tidak ditemukan.',
+        status: 404,
+      };
+    }
+
+    await recordAuditLog({
+      actorType: 'ADMIN',
+      actorId: admin.id,
+      actorName: admin.full_name,
+      action: 'OPERATOR_SESSION_REVOKED',
+      entityType: 'operators',
+      entityId: updated.id,
+      payload: {
+        new_token_version: updated.token_version,
+        cleared_duplicate_alerts: existing.duplicate_login_attempts ?? 0,
+      },
+      ipAddress: ip,
+    });
+
+    return { ok: true as const, data: updated };
   }
 
   async deleteOperator(id: string, admin: AdminProfileRow, ip: string | null) {

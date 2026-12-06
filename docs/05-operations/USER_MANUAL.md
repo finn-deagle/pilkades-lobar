@@ -138,7 +138,8 @@ flowchart LR
    * Cari desa, atur jumlah TPS per desa (`1` s.d. `20` TPS), dan kelola nama/nomor urut calon (sistem mencegah nomor urut ganda dalam satu desa).
 4. **Manajemen Operator TPS (`/admin/operators`):**
    * Buat akun operator manual, atau tekan **Generate Akun TPS per Desa** untuk membuat akun seluruh TPS di desa tersebut beserta tombol **Salin Pesan WA** / ekspor CSV.
-   * Gunakan tombol **Rotasi / Link Baru** bila PIN/Password/Magic Link perlu diganti (sesi lama di HP otomatis gugur), atau **Buka Kunci** jika akun terkena kunci 5x salah input.
+   * Setiap akun dibatasi **1 sesi aktif pada satu waktu**. Apabila ada percobaan login ganda dari perangkat lain, akses kedua ditolak (`SESSION_ALREADY_ACTIVE`) dan muncul badge **Peringatan Login Ganda** di `/admin/operators`.
+   * Gunakan tombol **Cabut Sesi** bila HP operator rusak/ganti perangkat tanpa perlu mengganti Magic Link, gunakan **Rotasi / Link Baru** bila Magic Link diduga bocor (tautan lama langsung hangus dan sesi lama gugur), atau **Buka Kunci** jika akun terkena kunci 5x salah input.
 
 ---
 

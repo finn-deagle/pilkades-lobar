@@ -99,9 +99,25 @@ export async function requireAdminSession(): Promise<AdminGuardResult> {
   }
 }
 
+export function hasActiveOperatorSession(
+  op: Pick<OperatorRow, 'active_session_id' | 'active_session_expires_at'>,
+  nowMs: number = Date.now(),
+): boolean {
+  if (!op.active_session_id) return false;
+  if (!op.active_session_expires_at) return true;
+  return new Date(op.active_session_expires_at).getTime() > nowMs;
+}
+
 export type AuthenticatedOperator = Pick<
   OperatorRow,
-  'id' | 'full_name' | 'village_id' | 'tps_number' | 'token_version' | 'is_active'
+  | 'id'
+  | 'full_name'
+  | 'village_id'
+  | 'tps_number'
+  | 'token_version'
+  | 'active_session_id'
+  | 'active_session_expires_at'
+  | 'is_active'
 >;
 
 export type OperatorGuardResult =
@@ -133,14 +149,32 @@ export async function requireOperatorSession(options?: {
     const adminClient = createAdminClient();
     const { data: op, error: opError } = await adminClient
       .from('operators')
-      .select('id, full_name, village_id, tps_number, token_version, is_active')
+      .select(
+        'id, full_name, village_id, tps_number, token_version, active_session_id, active_session_expires_at, is_active',
+      )
       .eq('id', payload.sub)
       .maybeSingle<AuthenticatedOperator>();
 
-    if (opError || !op || !op.is_active || op.token_version !== payload.tv) {
+    const isSessionExpired =
+      op?.active_session_expires_at !== null &&
+      op?.active_session_expires_at !== undefined &&
+      new Date(op.active_session_expires_at).getTime() <= Date.now();
+
+    if (
+      opError ||
+      !op ||
+      !op.is_active ||
+      op.token_version !== payload.tv ||
+      (op.active_session_id ?? null) !== (payload.sid ?? null) ||
+      isSessionExpired
+    ) {
       return {
         ok: false,
-        response: jsonError('UNAUTHORIZED', 'Akses Operator telah dinonaktifkan atau dicabut.', 401),
+        response: jsonError(
+          'UNAUTHORIZED',
+          'Sesi Operator telah dicabut, kedaluwarsa, atau dinonaktifkan.',
+          401,
+        ),
       };
     }
 

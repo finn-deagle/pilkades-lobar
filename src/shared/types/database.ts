@@ -64,6 +64,11 @@ export interface OperatorRow {
   pin_hash: string | null;
   magic_token_hash: string | null;
   token_version: number;
+  active_session_id: string | null;
+  active_session_expires_at: string | null;
+  duplicate_login_attempts: number;
+  last_duplicate_login_at: string | null;
+  last_duplicate_login_ip: string | null;
   failed_attempts: number;
   locked_until: string | null;
   is_active: boolean;

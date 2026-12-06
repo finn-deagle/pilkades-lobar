@@ -10,6 +10,7 @@ export interface OperatorSessionPayload {
   vid: string | null;
   tps: number | null;
   tv: number;
+  sid?: string;
 }
 
 function getSecretKey(): Uint8Array {
@@ -26,6 +27,7 @@ export async function signOperatorSession(payload: OperatorSessionPayload): Prom
     vid: payload.vid,
     tps: payload.tps,
     tv: payload.tv,
+    ...(payload.sid ? { sid: payload.sid } : {}),
   })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(payload.sub)
@@ -50,12 +52,14 @@ export async function verifyOperatorSessionToken(
     }
     const vid = typeof payload.vid === 'string' ? payload.vid : null;
     const tps = typeof payload.tps === 'number' ? payload.tps : null;
+    const sid = typeof payload.sid === 'string' ? payload.sid : undefined;
     return {
       sub: payload.sub,
       name: payload.name,
       vid,
       tps,
       tv: payload.tv,
+      sid,
     };
   } catch {
     return null;

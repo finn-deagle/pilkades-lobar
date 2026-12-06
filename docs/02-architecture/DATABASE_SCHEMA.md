@@ -83,6 +83,11 @@ erDiagram
         text pin_hash
         text magic_token_hash UK
         integer token_version
+        varchar active_session_id
+        timestamptz active_session_expires_at
+        integer duplicate_login_attempts
+        timestamptz last_duplicate_login_at
+        varchar last_duplicate_login_ip
         smallint failed_attempts
         timestamptz locked_until
         boolean is_active
@@ -224,6 +229,11 @@ erDiagram
 | `pin_hash` | `TEXT` | Yes | `NULL` | - | Hash `bcrypt` PIN 6 digit operator |
 | `magic_token_hash` | `TEXT` | Yes | `NULL` | **UK** | Hash `SHA-256` token URL khusus (`MAGIC_LINK`) |
 | `token_version` | `INTEGER` | No | `1` | - | Versi sesi untuk pencabutan sesi seketika |
+| `active_session_id` | `VARCHAR(64)` | Yes | `NULL` | - | ID sesi aktif tunggal yang sedang memegang cookie `pilkades_op_session` |
+| `active_session_expires_at` | `TIMESTAMPTZ` | Yes | `NULL` | - | Waktu kedaluwarsa sesi aktif tunggal (12 jam sejak login) |
+| `duplicate_login_attempts` | `INTEGER` | No | `0` | Index | Jumlah percobaan login ganda yang ditolak selama sesi lain aktif |
+| `last_duplicate_login_at` | `TIMESTAMPTZ` | Yes | `NULL` | - | Waktu percobaan login ganda terakhir |
+| `last_duplicate_login_ip` | `VARCHAR(64)` | Yes | `NULL` | - | Alamat IP percobaan login ganda terakhir |
 | `failed_attempts` | `SMALLINT` | No | `0` | - | Penghitung gagal login beruntun |
 | `locked_until` | `TIMESTAMPTZ` | Yes | `NULL` | - | Batas waktu penguncian sementara brute-force |
 | `is_active` | `BOOLEAN` | No | `TRUE` | Index | Status aktif kredensial operator |
