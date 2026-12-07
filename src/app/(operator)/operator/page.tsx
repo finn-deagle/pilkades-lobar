@@ -1128,6 +1128,38 @@ export default function OperatorTallyPage() {
                         )}
                       </CardContent>
                     </Card>
+
+                    {!tpsDetail.is_locked && (
+                      <Card className="border-teal-200 bg-teal-50/40">
+                        <CardContent className="space-y-3 p-4">
+                          <div>
+                            <p className="text-sm font-bold text-[#0F172A]">
+                              Pengiriman Akhir &amp; Penguncian Data TPS
+                            </p>
+                            <p className="mt-0.5 text-xs text-[#475569]">
+                              Pastikan seluruh angka suara calon dan foto bukti Form C1 sudah benar
+                              sebelum mengunci data secara permanen.
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="lg"
+                            fullWidth
+                            disabled={
+                              isSavingDraft ||
+                              isUploadingC1 ||
+                              isSubmittingFinal ||
+                              tpsDetail.entries.length === 0
+                            }
+                            onClick={handleOpenSubmitModal}
+                          >
+                            <Send className="h-4 w-4" aria-hidden="true" />
+                            <span>Submit Final &amp; Kunci</span>
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    )}
                   </div>
                 </>
               )
@@ -1136,37 +1168,22 @@ export default function OperatorTallyPage() {
         )}
       </main>
 
-      {/* Sticky Footer (Thumb Zone) hanya saat form TPS terbuka & belum terkunci */}
+      {/* Sticky Footer (Thumb Zone) khusus Simpan Draft saat form TPS terbuka & belum terkunci */}
       {tpsDetail && !tpsDetail.is_locked && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur">
-          <div className="mx-auto grid max-w-xl grid-cols-2 gap-2.5 px-4 py-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              fullWidth
-              isLoading={isSavingDraft}
-              disabled={isUploadingC1 || isSubmittingFinal || tpsDetail.entries.length === 0}
-              onClick={handleSaveDraft}
-            >
-              <Save className="h-4 w-4" aria-hidden="true" />
-              <span>Simpan Draft</span>
-            </Button>
+          <div className="mx-auto max-w-xl px-4 py-3">
             <Button
               type="button"
               variant="primary"
               size="lg"
               fullWidth
-              disabled={
-                isSavingDraft ||
-                isUploadingC1 ||
-                isSubmittingFinal ||
-                tpsDetail.entries.length === 0
-              }
-              onClick={handleOpenSubmitModal}
+              isLoading={isSavingDraft}
+              disabled={isUploadingC1 || isSubmittingFinal || tpsDetail.entries.length === 0}
+              onClick={handleSaveDraft}
+              className="bg-[#D97706] text-white hover:bg-[#B45309] focus-visible:ring-[#D97706]"
             >
-              <Send className="h-4 w-4" aria-hidden="true" />
-              <span>Submit Final</span>
+              <Save className="h-4 w-4" aria-hidden="true" />
+              <span>Simpan Draft</span>
             </Button>
           </div>
         </div>

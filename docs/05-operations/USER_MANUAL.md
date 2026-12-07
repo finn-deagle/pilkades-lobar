@@ -118,7 +118,7 @@ flowchart LR
 > Setelah Anda menekan **Submit Final** dan mengonfirmasi dialog, data suara dan foto Form C1 untuk TPS tersebut **langsung terkunci** dan **tidak dapat diubah lagi oleh Operator**. Jika di kemudian hari ditemukan kekeliruan pengetikan, hanya **Admin** yang dapat mengoreksinya.
 
 1. Pastikan seluruh angka calon dan **Bukti Foto Form C1** sudah benar serta pratinjau gambar terlihat jelas.
-2. Tekan tombol **Submit Final** pada bilah bawah.
+2. Gulir ke bagian bawah kartu **Bukti Foto Form C1**, lalu tekan tombol **Submit Final & Kunci**.
 3. Periksa kembali ringkasan angka setiap calon pada modal konfirmasi, lalu tekan **Ya, Submit Final & Kunci**.
 4. Status TPS berubah menjadi biru **Menunggu Verifikasi**, dan seluruh kolom terkunci (*read-only*).
 
