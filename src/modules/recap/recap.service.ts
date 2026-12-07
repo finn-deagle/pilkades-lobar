@@ -34,12 +34,35 @@ function getCandidateTotal(row: VillageCandidateRecapRow): number {
   return toInt(row.verified_votes) + toInt(row.provisional_votes);
 }
 
-function pickLeader(
+function toCandidateSnapshot(row: VillageCandidateRecapRow): PublicLeadingCandidate {
+  const verifiedVotes = toInt(row.verified_votes);
+  const provisionalVotes = toInt(row.provisional_votes);
+  return {
+    candidate_id: row.candidate_id,
+    ballot_number: row.ballot_number,
+    full_name: row.candidate_name,
+    verified_votes: verifiedVotes,
+    provisional_votes: provisionalVotes,
+    total_votes: verifiedVotes + provisionalVotes,
+  };
+}
+
+export function pickLeader(
   candidates: VillageCandidateRecapRow[],
   mode: 'verified' | 'total',
-): { leading_candidate: PublicLeadingCandidate | null; is_tie: boolean } {
+): {
+  leading_candidate: PublicLeadingCandidate | null;
+  runner_up_candidate: PublicLeadingCandidate | null;
+  vote_margin: number | null;
+  is_tie: boolean;
+} {
   if (candidates.length === 0) {
-    return { leading_candidate: null, is_tie: false };
+    return {
+      leading_candidate: null,
+      runner_up_candidate: null,
+      vote_margin: null,
+      is_tie: false,
+    };
   }
 
   const getScore = (row: VillageCandidateRecapRow) =>
@@ -54,22 +77,22 @@ function pickLeader(
   const top = sorted[0];
   const topScore = getScore(top);
   if (topScore <= 0) {
-    return { leading_candidate: null, is_tie: false };
+    return {
+      leading_candidate: null,
+      runner_up_candidate: null,
+      vote_margin: null,
+      is_tie: false,
+    };
   }
 
-  const verifiedVotes = toInt(top.verified_votes);
-  const provisionalVotes = toInt(top.provisional_votes);
-  const isTie = sorted.length > 1 && getScore(sorted[1]) === topScore;
+  const runnerUp = sorted.length > 1 ? sorted[1] : null;
+  const voteMargin = runnerUp ? topScore - getScore(runnerUp) : null;
+  const isTie = voteMargin === 0;
 
   return {
-    leading_candidate: {
-      candidate_id: top.candidate_id,
-      ballot_number: top.ballot_number,
-      full_name: top.candidate_name,
-      verified_votes: verifiedVotes,
-      provisional_votes: provisionalVotes,
-      total_votes: verifiedVotes + provisionalVotes,
-    },
+    leading_candidate: toCandidateSnapshot(top),
+    runner_up_candidate: runnerUp ? toCandidateSnapshot(runnerUp) : null,
+    vote_margin: voteMargin,
     is_tie: isTie,
   };
 }
@@ -195,7 +218,10 @@ export class RecapService {
       }
 
       const leaderMode: 'verified' | 'total' = v.is_final_valid ? 'verified' : 'total';
-      const { leading_candidate, is_tie } = pickLeader(villageCandidates, leaderMode);
+      const { leading_candidate, runner_up_candidate, vote_margin, is_tie } = pickLeader(
+        villageCandidates,
+        leaderMode,
+      );
 
       return {
         village_id: v.village_id,
@@ -213,6 +239,8 @@ export class RecapService {
         total_votes: totalVotes,
         data_status: dataStatus,
         leading_candidate,
+        runner_up_candidate,
+        vote_margin,
         is_tie,
       };
     });

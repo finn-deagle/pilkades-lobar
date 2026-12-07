@@ -38,7 +38,7 @@ loadEnvLocal();
 
 import { hasActiveOperatorSession } from '@/lib/auth/guards';
 import { signOperatorSession, verifyOperatorSessionToken } from '@/lib/auth/operator-session';
-import { RecapService } from '@/modules/recap/recap.service';
+import { pickLeader, RecapService } from '@/modules/recap/recap.service';
 import {
   C1_HARD_AUTOLOCK_LIMIT,
   C1_SOFT_LIMIT,
@@ -257,6 +257,38 @@ describe('TC-VAL & TC-AUTH: Zod Strict Validators, Formatters & JWT Tamper Check
       now: new Date('2026-12-06T07:00:00Z'), // 15:00 WITA
     });
     assert.equal(manualClosed.is_open, false);
+  });
+
+  it('TC-UTIL-002: pickLeader menghitung runner-up, vote_margin (<=10 potensi gugatan) & pengecualian 0 suara', () => {
+    const makeRow = (ballot: number, verified: number, provisional: number) => ({
+      village_id: 'v-1',
+      district_id: 'd-1',
+      district_name: 'Lingsar',
+      village_name: 'Lingsar',
+      candidate_id: `c-${ballot}`,
+      ballot_number: ballot,
+      candidate_name: `Calon ${ballot}`,
+      is_active: true,
+      verified_votes: verified,
+      provisional_votes: provisional,
+    });
+
+    const empty = pickLeader([makeRow(1, 0, 0), makeRow(2, 0, 0)], 'total');
+    assert.equal(empty.leading_candidate, null);
+    assert.equal(empty.runner_up_candidate, null);
+    assert.equal(empty.vote_margin, null);
+
+    const tied = pickLeader([makeRow(1, 120, 0), makeRow(2, 120, 0)], 'verified');
+    assert.equal(tied.vote_margin, 0);
+    assert.equal(tied.is_tie, true);
+
+    const tight = pickLeader([makeRow(1, 100, 25), makeRow(2, 95, 20)], 'total');
+    assert.equal(tight.vote_margin, 10);
+    assert.equal(tight.is_tie, false);
+    assert.equal(tight.runner_up_candidate?.ballot_number, 2);
+
+    const wide = pickLeader([makeRow(1, 200, 0), makeRow(2, 150, 0)], 'verified');
+    assert.equal(wide.vote_margin, 50);
   });
 });
 

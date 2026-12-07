@@ -82,6 +82,15 @@ interface WinnerCardItem {
     provisional_votes: number;
     total_votes: number;
   } | null;
+  runner_up_candidate: {
+    candidate_id: string;
+    ballot_number: number;
+    full_name: string;
+    verified_votes: number;
+    provisional_votes: number;
+    total_votes: number;
+  } | null;
+  vote_margin: number | null;
   is_tie: boolean;
 }
 
@@ -711,6 +720,13 @@ export default function PublicRecapHomePage() {
                               Total: {formatNumberID(item.leading_candidate.total_votes)}
                             </span>
                           </div>
+                          {item.vote_margin !== null && item.runner_up_candidate && (
+                            <p className="mt-1 text-[11px] font-semibold text-[#475569] tabular-nums">
+                              {item.vote_margin === 0
+                                ? `Imbang (0 suara) dgn #${item.runner_up_candidate.ballot_number}`
+                                : `Selisih +${formatNumberID(item.vote_margin)} suara dari #${item.runner_up_candidate.ballot_number}`}
+                            </p>
+                          )}
                         </div>
                       ) : (
                         <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-[#475569]">

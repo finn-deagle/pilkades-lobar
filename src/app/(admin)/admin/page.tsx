@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   ClipboardCheck,
@@ -16,6 +17,10 @@ import {
 } from 'lucide-react';
 import { AdminNav } from '@/components/shared/AdminNav';
 import { C1Viewer } from '@/components/shared/C1Viewer';
+import {
+  CloseRaceTable,
+  type CloseRacesResponse,
+} from '@/components/shared/CloseRaceTable';
 import {
   MonitoringMatrix,
   type MonitoringCategory,
@@ -39,7 +44,7 @@ import { formatDateWita, formatNumberID } from '@/shared/utils/formatters';
 
 type StatusFilter = 'MENUNGGU_VERIFIKASI' | 'TERVERIFIKASI' | 'DRAFT' | 'ALL';
 type SortOption = 'oldest_first' | 'newest_first';
-type AdminMainTab = 'inbox' | 'monitoring';
+type AdminMainTab = 'inbox' | 'monitoring' | 'close_races';
 
 interface VerificationMeta {
   pending_count: number;
@@ -230,6 +235,10 @@ function AdminVerificationContent() {
   const [monitoringCategory, setMonitoringCategory] = useState<MonitoringCategory>('ALL');
   const [monitoringDistrictId, setMonitoringDistrictId] = useState<string>('');
   const [monitoringSearch, setMonitoringSearch] = useState<string>('');
+
+  // Close-races monitoring state (Selisih Tipis <= 10)
+  const [closeRacesData, setCloseRacesData] = useState<CloseRacesResponse | null>(null);
+  const [isCloseRacesLoading, setIsCloseRacesLoading] = useState<boolean>(false);
 
   const [feedback, setFeedback] = useState<{
     variant: 'success' | 'error' | 'info' | 'warning';
@@ -454,6 +463,30 @@ function AdminVerificationContent() {
     [handleAuthError, monitoringCategory, monitoringDistrictId, monitoringSearch],
   );
 
+  const fetchCloseRaces = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      if (!opts?.silent) setIsCloseRacesLoading(true);
+      try {
+        const res = await apiClient.get<CloseRacesResponse>(
+          '/api/v1/admin/monitoring/close-races',
+        );
+        setCloseRacesData(res);
+      } catch (err) {
+        if (handleAuthError(err)) return;
+        if (!opts?.silent) {
+          setFeedback({
+            variant: 'error',
+            title: 'Gagal memuat data selisih suara',
+            message: err instanceof Error ? err.message : 'Terjadi kesalahan.',
+          });
+        }
+      } finally {
+        if (!opts?.silent) setIsCloseRacesLoading(false);
+      }
+    },
+    [handleAuthError],
+  );
+
   // Inisialisasi sesi Admin + preferensi suara & kecamatan + baseline antrean pending
   useEffect(() => {
     let active = true;
@@ -476,7 +509,10 @@ function AdminVerificationContent() {
           districtFilterRef.current = storedDistrict;
         }
         setAdminName(session.admin.full_name);
-        await checkForNewPendingSubmissions(false, storedDistrict);
+        await Promise.all([
+          checkForNewPendingSubmissions(false, storedDistrict),
+          fetchCloseRaces({ silent: true }),
+        ]);
       } catch (err) {
         if (active) handleAuthError(err);
       }
@@ -486,7 +522,7 @@ function AdminVerificationContent() {
     return () => {
       active = false;
     };
-  }, [checkForNewPendingSubmissions, handleAuthError, router]);
+  }, [checkForNewPendingSubmissions, fetchCloseRaces, handleAuthError, router]);
 
   // Muat ulang antrean setiap filter/sort/page berubah
   useEffect(() => {
@@ -515,6 +551,20 @@ function AdminVerificationContent() {
     };
   }, [activeTab, fetchMonitoring]);
 
+  // Muat ulang pemantauan selisih tipis saat tab Selisih Tipis dibuka
+  useEffect(() => {
+    if (activeTab !== 'close_races') return;
+    let active = true;
+    async function load() {
+      if (!active) return;
+      await fetchCloseRaces();
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [activeTab, fetchCloseRaces]);
+
   // Mesin Live Sync: Supabase Realtime + Polling Fallback 15 detik + Visibility Sync
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
@@ -528,6 +578,8 @@ function AdminVerificationContent() {
           void fetchQueue({ silent: true });
           if (activeTabRef.current === 'monitoring') {
             void fetchMonitoring({ silent: true });
+          } else if (activeTabRef.current === 'close_races') {
+            void fetchCloseRaces({ silent: true });
           }
         },
       )
@@ -545,6 +597,8 @@ function AdminVerificationContent() {
       void fetchQueue({ silent: true });
       if (activeTabRef.current === 'monitoring') {
         void fetchMonitoring({ silent: true });
+      } else if (activeTabRef.current === 'close_races') {
+        void fetchCloseRaces({ silent: true });
       }
     }, 15_000);
 
@@ -554,6 +608,8 @@ function AdminVerificationContent() {
         void fetchQueue({ silent: true });
         if (activeTabRef.current === 'monitoring') {
           void fetchMonitoring({ silent: true });
+        } else if (activeTabRef.current === 'close_races') {
+          void fetchCloseRaces({ silent: true });
         }
       }
     };
@@ -564,7 +620,7 @@ function AdminVerificationContent() {
       document.removeEventListener('visibilitychange', handleVisibility);
       void supabase.removeChannel(channel);
     };
-  }, [checkForNewPendingSubmissions, fetchMonitoring, fetchQueue]);
+  }, [checkForNewPendingSubmissions, fetchCloseRaces, fetchMonitoring, fetchQueue]);
 
   const toggleSound = () => {
     const next = !soundEnabled;
@@ -650,6 +706,7 @@ function AdminVerificationContent() {
         setDetail(null);
         await fetchQueue({ autoSelectId: null });
       }
+      void fetchCloseRaces({ silent: true });
     } catch (err) {
       if (handleAuthError(err)) return;
       setFeedback({
@@ -712,6 +769,7 @@ function AdminVerificationContent() {
           fetchQueue({ silent: true }),
         ]);
       }
+      void fetchCloseRaces({ silent: true });
     } catch (err) {
       if (handleAuthError(err)) return;
       setFeedback({
@@ -816,6 +874,32 @@ function AdminVerificationContent() {
             >
               <LayoutGrid className="h-4 w-4" aria-hidden="true" />
               <span>Monitoring 77 Desa</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('close_races')}
+              className={cn(
+                'inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-sm font-bold transition',
+                activeTab === 'close_races'
+                  ? 'bg-[#0F766E] text-white'
+                  : 'bg-slate-100 text-[#475569] hover:text-[#0F172A]',
+              )}
+            >
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+              <span>Selisih Tipis (≤10)</span>
+              <span
+                className={cn(
+                  'rounded-full px-2 py-0.5 text-xs font-extrabold tabular-nums',
+                  activeTab === 'close_races'
+                    ? 'bg-white text-[#0F766E]'
+                    : (closeRacesData?.summary.close_total ?? 0) > 0
+                      ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                      : 'bg-slate-200 text-[#475569]',
+                )}
+              >
+                {closeRacesData?.summary.close_total ?? 0}
+              </span>
             </button>
           </div>
 
@@ -1347,6 +1431,21 @@ function AdminVerificationContent() {
             onSearchChange={setMonitoringSearch}
             onRefresh={() => void fetchMonitoring()}
             onOpenSubmission={(submissionId) => void handleSelectSubmission(submissionId)}
+          />
+        )}
+
+        {/* TAB 3: PEMANTAUAN SELISIH SUARA TIPIS (<= 10 SUARA / POTENSI GUGATAN) */}
+        {activeTab === 'close_races' && (
+          <CloseRaceTable
+            data={closeRacesData}
+            isLoading={isCloseRacesLoading}
+            onRefresh={() => void fetchCloseRaces()}
+            onInspectInMonitoring={(villageName, distId) => {
+              setMonitoringDistrictId(distId);
+              setMonitoringSearch(villageName);
+              setMonitoringCategory('ALL');
+              setActiveTab('monitoring');
+            }}
           />
         )}
       </main>

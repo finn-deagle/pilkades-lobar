@@ -139,7 +139,16 @@
           "verified_votes": 1100,
           "provisional_votes": 0,
           "total_votes": 1100
-        }
+        },
+        "runner_up_candidate": {
+          "candidate_id": "uuid-2",
+          "ballot_number": 1,
+          "full_name": "Calon #2",
+          "verified_votes": 1094,
+          "provisional_votes": 0,
+          "total_votes": 1094
+        },
+        "vote_margin": 6
       }
     ],
     "message": "Rekap pemenang berhasil diambil"
@@ -161,6 +170,11 @@
 - **Deskripsi:** Mengembalikan daftar desa dan daftar TPS yang boleh diakses Operator (1 TPS spesifik jika `village_id` & `tps_number` terikat, 1 desa jika hanya `village_id` terikat, atau seluruh desa jika lintas wilayah) beserta daftar calon.
 - **Endpoint Detail TPS:** `GET /api/v1/operator/tps?village_id={uuid}&tps_number={1..20}`
 - **Deskripsi:** Mengambil data suara saat ini, status TPS, preview C1 (signed URL sementara jika milik draft), dan status apakah form terkunci.
+- **HTTP Status Code:** `200 OK`, `401 Unauthorized`, `403 Forbidden`.
+
+#### 2.14C Pemantauan Desa Selisih Suara Tipis ($\le 10$ Suara / Potensi Gugatan)
+- **Endpoint:** `GET /api/v1/admin/monitoring/close-races`
+- **Deskripsi:** Mengembalikan daftar desa yang sudah memiliki suara masuk lengkap dengan `leading_candidate`, `runner_up_candidate`, dan `vote_margin` (`#1 - #2`) terurut dari selisih terkecil (`0`, `1`, ..., `N`) beserta ringkasan `close_total` ($\le 10$ suara), `close_valid`, `close_provisional`, dan `tied_total`. Menggunakan `Cache-Control: no-store` dan khusus Admin.
 - **HTTP Status Code:** `200 OK`, `401 Unauthorized`, `403 Forbidden`.
 
 #### 2.8 Simpan / Perbarui Suara Live (`DRAFT`)
@@ -207,6 +221,11 @@
 - **Endpoint:** `GET /api/v1/admin/verifications`
 - **Query Parameters:** `status` (`MENUNGGU_VERIFIKASI | TERVERIFIKASI | DRAFT | ALL`, default `MENUNGGU_VERIFIKASI`), `sort` (`oldest_first | newest_first`, default `oldest_first` untuk FIFO), `district_id` (UUID kecamatan, opsional untuk pembagian tugas verifikator per kecamatan), `village_id` (UUID, opsional), `page`, `limit`.
 - **Response `200 OK`:** Mengembalikan daftar antrean TPS beserta `meta: { pending_count, draft_count, verified_count }` (terfilter sesuai kecamatan bila `district_id` diisi), `global_meta`, serta daftar `districts`.
+- **HTTP Status Code:** `200 OK`, `401 Unauthorized`, `403 Forbidden`.
+
+#### 2.14C Pemantauan Desa Selisih Suara Tipis ($\le 10$ Suara / Potensi Gugatan)
+- **Endpoint:** `GET /api/v1/admin/monitoring/close-races`
+- **Deskripsi:** Mengembalikan daftar desa yang sudah memiliki suara masuk lengkap dengan `leading_candidate`, `runner_up_candidate`, dan `vote_margin` (`#1 - #2`) terurut dari selisih terkecil (`0`, `1`, ..., `N`) beserta ringkasan `close_total` ($\le 10$ suara), `close_valid`, `close_provisional`, dan `tied_total`. Menggunakan `Cache-Control: no-store` dan khusus Admin.
 - **HTTP Status Code:** `200 OK`, `401 Unauthorized`, `403 Forbidden`.
 
 #### 2.12 Detail Verifikasi TPS + Signed URL Foto C1
@@ -267,6 +286,11 @@
     "message": "Data monitoring desa berhasil diambil"
   }
   ```
+- **HTTP Status Code:** `200 OK`, `401 Unauthorized`, `403 Forbidden`.
+
+#### 2.14C Pemantauan Desa Selisih Suara Tipis ($\le 10$ Suara / Potensi Gugatan)
+- **Endpoint:** `GET /api/v1/admin/monitoring/close-races`
+- **Deskripsi:** Mengembalikan daftar desa yang sudah memiliki suara masuk lengkap dengan `leading_candidate`, `runner_up_candidate`, dan `vote_margin` (`#1 - #2`) terurut dari selisih terkecil (`0`, `1`, ..., `N`) beserta ringkasan `close_total` ($\le 10$ suara), `close_valid`, `close_provisional`, dan `tied_total`. Menggunakan `Cache-Control: no-store` dan khusus Admin.
 - **HTTP Status Code:** `200 OK`, `401 Unauthorized`, `403 Forbidden`.
 
 ---

@@ -152,6 +152,7 @@ flowchart LR
    * **Jika angka & foto sudah cocok:** Isi Catatan Admin (opsional) dan tekan **Setujui & Lanjut TPS Berikutnya** (*Auto-Next* ke antrean FIFO berikutnya).
    * **Jika ada salah ketik atau foto buram/keliru:** Ubah angka pada kolom calon atau klik **Ganti Foto C1**, lalu tekan **Simpan Koreksi, Verifikasi & Lanjut**.
 5. Buka tab **Monitoring 77 Desa** untuk memantau progres seluruh kabupaten menggunakan 5 tombol filter cepat (**Semua Desa**, **Perlu Verifikasi**, **Masih Draft**, **Belum Masuk**, **100% Valid**), dan klik kotak nomor TPS berwarna biru/kuning/hijau untuk memeriksa berkasnya langsung.
+6. Buka tab **Selisih Tipis ($\le$10)** untuk memantau desa-desa dengan selisih suara #1 dan #2 bernilai $0$ s.d. $10$ suara (rawan potensi gugatan), membedakan yang sudah `VALID 100%` vs `SEMENTARA`, dan langsung membuka tombol **Cek TPS & C1** untuk audit ulang foto Form C1 di desa terkait.
 
 ---
 
