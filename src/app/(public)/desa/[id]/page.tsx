@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -116,29 +116,24 @@ export default function VillageRecapDetailPage() {
     };
   }, [data]);
 
-  const fetchVillageRecap = useCallback(
-    async (opts?: { silent?: boolean }) => {
-      if (!villageId) return;
-      if (!opts?.silent) setIsRefreshing(true);
-      try {
-        const res = await apiClient.get<VillageRecapResponse>(
-          `/api/v1/public/villages/${encodeURIComponent(villageId)}/recap`,
-        );
-        setData(res);
-        setErrorMessage(null);
-      } catch (err) {
-        if (!opts?.silent) {
-          setErrorMessage(
-            err instanceof Error ? err.message : 'Gagal memuat rincian rekap desa.',
-          );
-        }
-      } finally {
-        setIsLoading(false);
-        if (!opts?.silent) setIsRefreshing(false);
-      }
-    },
-    [villageId],
-  );
+  async function fetchVillageRecap() {
+    if (!villageId) return;
+    setIsRefreshing(true);
+    try {
+      const res = await apiClient.get<VillageRecapResponse>(
+        `/api/v1/public/villages/${encodeURIComponent(villageId)}/recap`,
+      );
+      setData(res);
+      setErrorMessage(null);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Gagal memuat rincian rekap desa.',
+      );
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  }
 
   useEffect(() => {
     if (!villageId) return;
@@ -166,15 +161,6 @@ export default function VillageRecapDetailPage() {
       active = false;
     };
   }, [villageId]);
-
-  useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      if (!document.hidden) {
-        void fetchVillageRecap({ silent: true });
-      }
-    }, 60_000);
-    return () => window.clearInterval(intervalId);
-  }, [fetchVillageRecap]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-12">
@@ -263,7 +249,8 @@ export default function VillageRecapDetailPage() {
                     </div>
                     <CardDescription className="mt-1">
                       Kec. {data.village.district_name} • Total {data.village.tps_count} TPS •
-                      Pembaruan terakhir: {formatDateWita(data.last_updated_at)}
+                      Pembaruan terakhir: {formatDateWita(data.last_updated_at)} • Tekan Segarkan
+                      untuk pembaruan terbaru
                     </CardDescription>
                   </div>
 

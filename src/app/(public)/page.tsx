@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -140,46 +140,33 @@ export default function PublicRecapHomePage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [viewTab, setViewTab] = useState<ViewTab>('list');
 
-  const fetchAllPublicData = useCallback(
-    async (opts?: { silent?: boolean }) => {
-      if (!opts?.silent) setIsRefreshing(true);
-      try {
-        const params = new URLSearchParams({ status: statusFilter });
-        if (districtId) params.set('district_id', districtId);
-        if (searchTerm.trim()) params.set('search', searchTerm.trim());
-
-        const [summaryRes, winnersRes] = await Promise.all([
-          apiClient.get<PublicSummaryResponse>('/api/v1/public/summary'),
-          apiClient.get<PublicWinnersResponse>(`/api/v1/public/winners?${params.toString()}`),
-        ]);
-        setSummary(summaryRes);
-        setWinnersData(winnersRes);
-        setErrorMessage(null);
-      } catch (err) {
-        if (!opts?.silent) {
-          setErrorMessage(
-            err instanceof Error ? err.message : 'Gagal memuat data rekapitulasi publik.',
-          );
-        }
-      } finally {
-        setIsLoading(false);
-        if (!opts?.silent) setIsRefreshing(false);
-      }
-    },
-    [districtId, searchTerm, statusFilter],
-  );
+  async function fetchAllPublicData() {
+    setIsRefreshing(true);
+    try {
+      const [summaryRes, winnersRes] = await Promise.all([
+        apiClient.get<PublicSummaryResponse>('/api/v1/public/summary'),
+        apiClient.get<PublicWinnersResponse>('/api/v1/public/winners?status=ALL'),
+      ]);
+      setSummary(summaryRes);
+      setWinnersData(winnersRes);
+      setErrorMessage(null);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Gagal memuat data rekapitulasi publik.',
+      );
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
     async function load() {
       try {
-        const params = new URLSearchParams({ status: statusFilter });
-        if (districtId) params.set('district_id', districtId);
-        if (searchTerm.trim()) params.set('search', searchTerm.trim());
-
         const [summaryRes, winnersRes] = await Promise.all([
           apiClient.get<PublicSummaryResponse>('/api/v1/public/summary'),
-          apiClient.get<PublicWinnersResponse>(`/api/v1/public/winners?${params.toString()}`),
+          apiClient.get<PublicWinnersResponse>('/api/v1/public/winners?status=ALL'),
         ]);
         if (!active) return;
         setSummary(summaryRes);
@@ -199,21 +186,48 @@ export default function PublicRecapHomePage() {
     return () => {
       active = false;
     };
-  }, [districtId, searchTerm, statusFilter]);
+  }, []);
 
-  // Auto-refresh setiap 60 detik saat tab aktif (hemat beban DB)
-  useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      if (!document.hidden) {
-        void fetchAllPublicData({ silent: true });
-      }
-    }, 60_000);
+  const baseFilteredWinners = useMemo(() => {
+    const items = winnersData?.winners ?? [];
+    const q = searchTerm.trim().toLowerCase();
 
-    return () => window.clearInterval(intervalId);
-  }, [fetchAllPublicData]);
+    return items.filter((item) => {
+      if (districtId && item.district_id !== districtId) return false;
+      if (!q) return true;
+      return (
+        item.village_name.toLowerCase().includes(q) ||
+        item.district_name.toLowerCase().includes(q) ||
+        (item.leading_candidate?.full_name.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [winnersData, districtId, searchTerm]);
+
+  const counts = useMemo(() => {
+    let valid = 0;
+    let sementara = 0;
+    let belumAdaData = 0;
+
+    for (const item of baseFilteredWinners) {
+      if (item.data_status === 'VALID') valid += 1;
+      else if (item.data_status === 'SEMENTARA') sementara += 1;
+      else belumAdaData += 1;
+    }
+
+    return {
+      all: baseFilteredWinners.length,
+      valid,
+      sementara,
+      belum_ada_data: belumAdaData,
+    };
+  }, [baseFilteredWinners]);
+
+  const filteredWinners = useMemo(() => {
+    if (statusFilter === 'ALL') return baseFilteredWinners;
+    return baseFilteredWinners.filter((item) => item.data_status === statusFilter);
+  }, [baseFilteredWinners, statusFilter]);
 
   const districtChartItems: DistrictChartItem[] = useMemo(() => {
-    if (!winnersData) return [];
     const byDistrict = new Map<
       string,
       {
@@ -228,7 +242,7 @@ export default function PublicRecapHomePage() {
       }
     >();
 
-    for (const item of winnersData.winners) {
+    for (const item of filteredWinners) {
       const current = byDistrict.get(item.district_id) ?? {
         district_name: item.district_name,
         valid_villages: 0,
@@ -254,10 +268,9 @@ export default function PublicRecapHomePage() {
     return Array.from(byDistrict.values()).sort((a, b) =>
       a.district_name.localeCompare(b.district_name, 'id'),
     );
-  }, [winnersData]);
+  }, [filteredWinners]);
 
   const districtStatsTable = useMemo(() => {
-    if (!winnersData) return [];
     const byDistrict = new Map<
       string,
       {
@@ -273,7 +286,7 @@ export default function PublicRecapHomePage() {
       }
     >();
 
-    for (const item of winnersData.winners) {
+    for (const item of filteredWinners) {
       const current = byDistrict.get(item.district_id) ?? {
         district_id: item.district_id,
         district_name: item.district_name,
@@ -298,10 +311,9 @@ export default function PublicRecapHomePage() {
     return Array.from(byDistrict.values()).sort((a, b) =>
       a.district_name.localeCompare(b.district_name, 'id'),
     );
-  }, [winnersData]);
+  }, [filteredWinners]);
 
   const districts = summary?.districts ?? winnersData?.districts ?? [];
-  const counts = winnersData?.counts ?? { all: 0, valid: 0, sementara: 0, belum_ada_data: 0 };
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pb-12">
@@ -353,7 +365,8 @@ export default function PublicRecapHomePage() {
                   {summary.schedule_status.election_start_time} WITA
                 </span>
                 <p className="text-[11px] text-[#475569]">
-                  Pembaruan terakhir: {formatDateWita(summary.last_updated_at)}
+                  Pembaruan terakhir: {formatDateWita(summary.last_updated_at)} • Tekan Segarkan untuk
+                  data terbaru
                 </p>
               </div>
             </div>
@@ -608,7 +621,7 @@ export default function PublicRecapHomePage() {
             ))}
           </div>
         ) : viewTab === 'list' ? (
-          winnersData && winnersData.winners.length === 0 ? (
+          filteredWinners.length === 0 ? (
             <Card>
               <CardContent className="py-12 text-center text-sm text-[#475569]">
                 Tidak ada desa yang cocok dengan pencarian atau filter status yang dipilih.
@@ -616,7 +629,7 @@ export default function PublicRecapHomePage() {
             </Card>
           ) : (
             <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
-              {(winnersData?.winners ?? []).map((item) => {
+              {filteredWinners.map((item) => {
                 const verifiedPct =
                   item.tps_count > 0
                     ? Math.round((item.verified_tps_count / item.tps_count) * 100)

@@ -87,7 +87,7 @@ flowchart LR
    * **Suara Valid**: hanya menjumlahkan TPS yang sudah disetujui Admin (`TERVERIFIKASI`).
    * **Suara Sementara**: menjumlahkan suara dari TPS berstatus `DRAFT` + `MENUNGGU_VERIFIKASI` (otomatis bernilai `0` ketika seluruh TPS telah terverifikasi).
    * **Total Suara**: penjumlahan **Suara Valid + Suara Sementara**.
-3. Gunakan kotak **Cari desa/kecamatan/calon**, dropdown **Filter Kecamatan**, atau tombol filter status (**Semua**, **Valid**, **Sementara**).
+3. Gunakan kotak **Cari desa/kecamatan/calon**, dropdown **Filter Kecamatan**, atau tombol filter status (**Semua**, **Valid**, **Sementara**) yang bekerja langsung di browser. Untuk mengambil data perolehan suara terbaru dari server, tekan tombol **Segarkan**.
 4. Ketuk tab **Grafik Kecamatan** untuk melihat grafik progres per kecamatan, atau tetap pada **Daftar Pemenang**.
 5. Ketuk tombol **Lihat Grafik & Rincian TPS →** pada kartu desa untuk membuka halaman `/desa/[id]` guna melihat ringkasan KPI (**Suara Valid**, **Suara Sementara**, **Total Suara**, **TPS Terverifikasi**), **Selisih Suara** antar calon, grafik per calon, persentase suara, dan status keterisian tiap TPS. *(Foto bukti Form C1 dijaga tetap privat hanya untuk pemeriksaan Admin guna menjaga privasi dan hemat bandwidth.)*
 
