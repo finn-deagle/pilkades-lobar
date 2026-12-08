@@ -402,20 +402,6 @@ export default function PublicRecapHomePage() {
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
                   <span>Cek Status Lagi</span>
                 </Button>
-                <Link
-                  href="/operator/login"
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[#0F766E] px-4 text-sm font-semibold text-white hover:bg-[#0D625B]"
-                >
-                  <UserCheck className="h-4 w-4" aria-hidden="true" />
-                  <span>Portal Operator</span>
-                </Link>
-                <Link
-                  href="/admin/login"
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-[#0F172A] hover:bg-slate-50"
-                >
-                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  <span>Portal Admin</span>
-                </Link>
               </div>
             </CardContent>
           </Card>
