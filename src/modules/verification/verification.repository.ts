@@ -340,7 +340,6 @@ export class VerificationRepository {
       .update({
         status: 'DRAFT' satisfies SubmissionWorkflowStatus,
         submitted_at: null,
-        submitted_by: null,
         admin_notes: params.adminNotes,
       })
       .eq('id', params.submissionId)

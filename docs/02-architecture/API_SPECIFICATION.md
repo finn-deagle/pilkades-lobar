@@ -248,7 +248,7 @@
 #### 2.13B Kembalikan TPS ke Draft (Minta Perbaikan Operator)
 - **Endpoint:** `POST /api/v1/admin/verifications/{submissionId}/reopen`
 - **Request Body:** `{ "admin_notes": "Alasan perbaikan wajib minimal 5 karakter", "district_id": "uuid-opsional" }`
-- **Deskripsi:** Mengembalikan TPS berstatus `MENUNGGU_VERIFIKASI` ke `DRAFT`, menghapus `submitted_at` & `submitted_by`, menyimpan `admin_notes` untuk ditampilkan pada halaman `/operator`, mencatat aksi `TPS_REOPENED_TO_DRAFT` di `audit_logs`, serta mengembalikan `next_submission_id` untuk *Auto-Next* antrean FIFO.
+- **Deskripsi:** Mengembalikan TPS berstatus `MENUNGGU_VERIFIKASI` ke `DRAFT`, menghapus `submitted_at`, menyimpan `admin_notes` untuk ditampilkan pada halaman `/operator`, mencatat aksi `TPS_REOPENED_TO_DRAFT` di `audit_logs`, serta mengembalikan `next_submission_id` untuk *Auto-Next* antrean FIFO.
 - **HTTP Status Code:** `200 OK`, `400 Bad Request`, `404 Not Found`, `409 Conflict`.
 
 #### 2.14 Koreksi Suara / Foto C1 & Verifikasi oleh Admin
