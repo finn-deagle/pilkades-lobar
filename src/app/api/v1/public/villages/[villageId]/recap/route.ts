@@ -1,3 +1,4 @@
+import { getSystemScheduleContext } from '@/lib/auth/guards';
 import { RecapService } from '@/modules/recap/recap.service';
 import { jsonError, jsonSuccess } from '@/shared/utils/response';
 import { uuidSchema } from '@/shared/utils/validators';
@@ -9,6 +10,17 @@ export async function GET(
   context: { params: Promise<{ villageId: string }> },
 ) {
   try {
+    const ctx = await getSystemScheduleContext();
+    if (!ctx.is_public_recap_enabled) {
+      const closed = jsonError(
+        'FORBIDDEN',
+        'Rekapitulasi publik sedang ditutup sementara oleh Admin selama proses pemilihan berlangsung.',
+        403,
+      );
+      closed.headers.set('Cache-Control', 'public, max-age=0, s-maxage=15');
+      return closed;
+    }
+
     const { villageId } = await context.params;
     if (!uuidSchema.safeParse(villageId).success) {
       return jsonError('VALIDATION_ERROR', 'Format ID desa tidak valid.', 400);

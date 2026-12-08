@@ -1,11 +1,13 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import {
   getSystemScheduleContext,
   hasActiveOperatorSession,
   requireAdminSession,
+  requireLeaderSession,
   requireOperatorSession,
 } from '@/lib/auth/guards';
+import { signLeaderSession } from '@/lib/auth/leader-session';
 import {
   OPERATOR_SESSION_TTL_SECONDS,
   signOperatorSession,
@@ -367,10 +369,68 @@ export async function logoutOperator(
   });
 }
 
+export async function loginLeader(
+  rawToken: string,
+  ipAddress: string | null,
+): Promise<ServiceResult<{ token: string }>> {
+  const ctx = await getSystemScheduleContext();
+  const expectedHash = ctx.settings?.leader_magic_token_hash;
+  if (!expectedHash) {
+    return {
+      ok: false,
+      code: 'UNAUTHORIZED',
+      message: 'Tautan khusus Pimpinan belum diterbitkan oleh Admin.',
+      status: 401,
+    };
+  }
+
+  const incomingHash = createHash('sha256').update(rawToken.trim()).digest('hex');
+  const expectedBuf = Buffer.from(expectedHash, 'hex');
+  const incomingBuf = Buffer.from(incomingHash, 'hex');
+  const isValid =
+    expectedBuf.length === incomingBuf.length && timingSafeEqual(expectedBuf, incomingBuf);
+
+  if (!isValid) {
+    await recordAuditLog({
+      actorType: 'SYSTEM',
+      actorName: 'leader-portal-visitor',
+      action: 'LEADER_LOGIN_FAILED',
+      entityType: 'system_settings',
+      ipAddress,
+    });
+    return {
+      ok: false,
+      code: 'UNAUTHORIZED',
+      message: 'Tautan khusus Pimpinan tidak valid atau sudah diganti oleh Admin.',
+      status: 401,
+    };
+  }
+
+  const sessionToken = await signLeaderSession({
+    role: 'LEADER',
+    tv: ctx.settings?.leader_token_version ?? 1,
+  });
+
+  await recordAuditLog({
+    actorType: 'SYSTEM',
+    actorName: 'Pimpinan Daerah',
+    action: 'LEADER_LOGIN_SUCCESS',
+    entityType: 'system_settings',
+    entityId: ctx.settings?.id ?? null,
+    ipAddress,
+  });
+
+  return {
+    ok: true,
+    data: { token: sessionToken },
+  };
+}
+
 export async function getSessionSnapshot() {
-  const [adminCheck, operatorCheck, systemCtx] = await Promise.all([
+  const [adminCheck, operatorCheck, leaderCheck, systemCtx] = await Promise.all([
     requireAdminSession(),
     requireOperatorSession(),
+    requireLeaderSession(),
     getSystemScheduleContext(),
   ]);
 
@@ -390,7 +450,9 @@ export async function getSessionSnapshot() {
           tps_number: operatorCheck.operator.tps_number,
         }
       : null,
+    leader: leaderCheck.ok ? { role: 'LEADER' as const } : null,
     operator_auth_mode: systemCtx.operator_auth_mode,
+    is_public_recap_enabled: systemCtx.is_public_recap_enabled,
     schedule_status: systemCtx.schedule,
   };
 }

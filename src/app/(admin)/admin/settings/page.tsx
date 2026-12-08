@@ -2,7 +2,19 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { CalendarClock, Lock, LockOpen, Save, ShieldAlert } from 'lucide-react';
+import {
+  CalendarClock,
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  Link2,
+  Lock,
+  LockOpen,
+  RefreshCw,
+  Save,
+  ShieldAlert,
+} from 'lucide-react';
 import { AdminNav } from '@/components/shared/AdminNav';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -11,14 +23,18 @@ import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { ToastBanner } from '@/components/ui/Toast';
 import { cn } from '@/lib/utils';
+import type { PublicSystemSettings } from '@/modules/settings/settings.repository';
 import type { OperatorAuthMode, ScheduleStatus } from '@/shared/types/api';
-import type { SystemSettingsRow } from '@/shared/types/database';
 import { ApiClientError, apiClient } from '@/shared/utils/api-client';
 import { formatDateWita, formatShortDateID } from '@/shared/utils/formatters';
 
 interface SettingsPayload {
-  settings: SystemSettingsRow;
+  settings: PublicSystemSettings;
   schedule_status: ScheduleStatus;
+}
+
+interface RotateLeaderLinkResponse extends SettingsPayload {
+  one_time_leader_token: string;
 }
 
 const AUTH_MODE_OPTIONS: ReadonlyArray<{
@@ -58,6 +74,10 @@ export default function AdminSettingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isTogglingLock, setIsTogglingLock] = useState(false);
+  const [isTogglingPublic, setIsTogglingPublic] = useState(false);
+  const [isRotatingLeaderLink, setIsRotatingLeaderLink] = useState(false);
+  const [oneTimeLeaderUrl, setOneTimeLeaderUrl] = useState<string | null>(null);
+  const [copiedLeaderUrl, setCopiedLeaderUrl] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [showReopenModal, setShowReopenModal] = useState(false);
   const [closeReason, setCloseReason] = useState('');
@@ -126,6 +146,81 @@ export default function AdminSettingsPage() {
       });
     } finally {
       setIsSaving(false);
+    }
+  }
+
+  async function handleTogglePublicRecap() {
+    if (!data) return;
+    const nextEnabled = !data.settings.is_public_recap_enabled;
+    setFeedback(null);
+    setIsTogglingPublic(true);
+    try {
+      const updated = await apiClient.patch<SettingsPayload>('/api/v1/admin/settings', {
+        is_public_recap_enabled: nextEnabled,
+      });
+      setData(updated);
+      setFeedback({
+        variant: 'success',
+        title: nextEnabled ? 'Halaman Publik Dibuka' : 'Halaman Publik Ditutup Sementara',
+        message: nextEnabled
+          ? 'Masyarakat umum kini dapat kembali mengakses rekapitulasi suara di halaman utama.'
+          : 'Halaman rekapitulasi publik kini disembunyikan sementara dan tidak menampilkan angka suara.',
+      });
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        title: 'Gagal Mengubah Visibilitas Publik',
+        message: err instanceof ApiClientError ? err.message : 'Terjadi kesalahan sistem.',
+      });
+    } finally {
+      setIsTogglingPublic(false);
+    }
+  }
+
+  async function handleRotateLeaderLink() {
+    setFeedback(null);
+    setCopiedLeaderUrl(false);
+    setIsRotatingLeaderLink(true);
+    try {
+      const result = await apiClient.post<RotateLeaderLinkResponse>(
+        '/api/v1/admin/settings/leader-link',
+        {},
+      );
+      setData({
+        settings: result.settings,
+        schedule_status: result.schedule_status,
+      });
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      setOneTimeLeaderUrl(`${origin}/pimpinan/login?token=${result.one_time_leader_token}`);
+      setFeedback({
+        variant: 'success',
+        title: 'Link Khusus Pimpinan Diterbitkan',
+        message:
+          'Salin tautan di bawah ini sekarang. Tautan lama (jika ada) otomatis dinonaktifkan.',
+      });
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        title: 'Gagal Menerbitkan Link Pimpinan',
+        message: err instanceof ApiClientError ? err.message : 'Terjadi kesalahan sistem.',
+      });
+    } finally {
+      setIsRotatingLeaderLink(false);
+    }
+  }
+
+  async function handleCopyLeaderUrl() {
+    if (!oneTimeLeaderUrl) return;
+    try {
+      await navigator.clipboard.writeText(oneTimeLeaderUrl);
+      setCopiedLeaderUrl(true);
+      setTimeout(() => setCopiedLeaderUrl(false), 2500);
+    } catch {
+      setFeedback({
+        variant: 'error',
+        title: 'Gagal Menyalin',
+        message: 'Salin tautan secara manual dari kotak URL di bawah.',
+      });
     }
   }
 
@@ -346,6 +441,137 @@ export default function AdminSettingsPage() {
                     </Button>
                   </div>
                 </form>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[#1E3A8A]">
+                    {settings?.is_public_recap_enabled ? (
+                      <Eye className="h-5 w-5" aria-hidden="true" />
+                    ) : (
+                      <EyeOff className="h-5 w-5" aria-hidden="true" />
+                    )}
+                    <CardTitle>Visibilitas Rekapitulasi Publik</CardTitle>
+                  </div>
+                  <Badge variant={settings?.is_public_recap_enabled ? 'valid' : 'draft'}>
+                    {settings?.is_public_recap_enabled
+                      ? 'Terbuka untuk Publik'
+                      : 'Ditutup Sementara'}
+                  </Badge>
+                </div>
+                <CardDescription>
+                  Sembunyikan sementara halaman utama (`/`) dan detail desa (`/desa/[id]`) saat
+                  proses pemilihan berlangsung, lalu buka kembali setelah penghitungan usai.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-[#475569]">
+                  {settings?.is_public_recap_enabled
+                    ? 'Masyarakat umum saat ini dapat melihat perolehan suara di halaman publik.'
+                    : 'Halaman publik sedang ditutup sementara. Pimpinan tetap dapat memantau melalui Portal Pimpinan.'}
+                </p>
+                <Button
+                  type="button"
+                  variant={settings?.is_public_recap_enabled ? 'outline' : 'primary'}
+                  onClick={handleTogglePublicRecap}
+                  isLoading={isTogglingPublic}
+                  className={cn(
+                    'shrink-0',
+                    settings?.is_public_recap_enabled &&
+                      'border-amber-300 text-amber-800 hover:bg-amber-50',
+                  )}
+                >
+                  {settings?.is_public_recap_enabled ? (
+                    <>
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      Tutup Halaman Publik Sementara
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                      Buka Kembali Halaman Publik
+                    </>
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[#1E3A8A]">
+                    <Link2 className="h-5 w-5" aria-hidden="true" />
+                    <CardTitle>Link Khusus Portal Pimpinan (`/pimpinan`)</CardTitle>
+                  </div>
+                  <Badge variant={settings?.has_leader_link ? 'valid' : 'neutral'}>
+                    {settings?.has_leader_link ? 'Link Aktif' : 'Belum Diterbitkan'}
+                  </Badge>
+                </div>
+                <CardDescription>
+                  Satu tautan khusus (Magic Link) untuk pimpinan memantau Rekap 77 Desa, Monitoring
+                  TPS, dan Selisih Tipis secara hanya-baca tanpa akses foto Form C1.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-[#475569]">
+                    Versi token saat ini:{' '}
+                    <span className="font-semibold text-[#0F172A]">
+                      v{settings?.leader_token_version ?? 1}
+                    </span>
+                    . Menerbitkan ulang tautan akan otomatis menonaktifkan tautan pimpinan lama.
+                  </p>
+                  <Button
+                    type="button"
+                    onClick={handleRotateLeaderLink}
+                    isLoading={isRotatingLeaderLink}
+                    className="shrink-0"
+                  >
+                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                    {settings?.has_leader_link
+                      ? 'Rotasi / Buat Link Baru'
+                      : 'Terbitkan Link Pimpinan'}
+                  </Button>
+                </div>
+
+                {oneTimeLeaderUrl && (
+                  <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50/70 p-4">
+                    <p className="text-xs font-bold text-[#1E3A8A]">
+                      Tautan Portal Pimpinan (Tampil Satu Kali — Simpan Sekarang):
+                    </p>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                      <input
+                        type="text"
+                        readOnly
+                        value={oneTimeLeaderUrl}
+                        aria-label="Tautan khusus portal pimpinan"
+                        onClick={(e) => e.currentTarget.select()}
+                        className="min-h-[40px] flex-1 rounded-lg border border-blue-200 bg-white px-3 font-mono text-xs text-[#0F172A] focus:outline-none"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleCopyLeaderUrl}
+                        className="shrink-0 border-blue-300 bg-white text-[#1E3A8A] hover:bg-blue-50"
+                      >
+                        {copiedLeaderUrl ? (
+                          <>
+                            <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                            Tersalin
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-4 w-4" aria-hidden="true" />
+                            Salin Link
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 

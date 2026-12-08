@@ -308,7 +308,20 @@
 - `POST /api/v1/admin/operators/{id}/revoke-session` — Mencabut sesi HP aktif & membersihkan peringatan login ganda tanpa mengubah PIN, Password, atau Magic Link yang sudah dimiliki operator.
 - `POST /api/v1/admin/operators/{id}/rotate-credentials` — Mereset password, PIN, atau menerbitkan ulang token Magic Link baru (meningkatkan `token_version`, mengosongkan sesi aktif, dan membersihkan peringatan login ganda).
 
-#### 2.17 Pengaturan Jadwal & Mode Akses
-- `GET /api/v1/admin/settings` — Mengambil `election_date`, `election_start_time` (default `'14:00'`), `is_manually_closed`, `operator_auth_mode`, dan status jendela input WITA saat ini.
-- `PATCH /api/v1/admin/settings` — Mengubah `election_date` (`YYYY-MM-DD`), `election_start_time` (`HH:MM`, default `14:00` WITA), `operator_auth_mode` (`PASSWORD | PIN | MAGIC_LINK | ALL`), atau membuka kembali penutupan manual (`is_manually_closed: false`) jika diperlukan.
+#### 2.17 Pengaturan Jadwal, Visibilitas Publik & Link Pimpinan
+- `GET /api/v1/admin/settings` — Mengambil `election_date`, `election_start_time` (default `'14:00'`), `is_manually_closed`, `operator_auth_mode`, `is_public_recap_enabled`, `has_leader_link`, `leader_token_version`, dan status jendela input WITA saat ini (tanpa mengekspos `leader_magic_token_hash`).
+- `PATCH /api/v1/admin/settings` — Mengubah `election_date` (`YYYY-MM-DD`), `election_start_time` (`HH:MM`, default `14:00` WITA), `operator_auth_mode` (`PASSWORD | PIN | MAGIC_LINK | ALL`), `is_public_recap_enabled` (`boolean`), atau membuka kembali penutupan manual (`is_manually_closed: false`) jika diperlukan.
 - `POST /api/v1/admin/settings/close-election` — Menutup seluruh proses input Operator secara langsung (`is_manually_closed = true`, mencatat `closed_at` dan `closed_by`).
+- `POST /api/v1/admin/settings/leader-link` — Menerbitkan atau merotasi 1 token Magic Link khusus Portal Pimpinan (`leader_magic_token_hash` di-hash SHA-256 dan `leader_token_version` dinaikkan untuk menggugurkan sesi pimpinan lama), mengembalikan `one_time_leader_token` satu kali tampil.
+
+---
+
+### Modul 6: Portal Monitoring Pimpinan (Read-Only, Tanpa Foto C1)
+
+#### 2.18 Autentikasi Link Khusus Pimpinan
+- `POST /api/v1/auth/leader/login` — Memverifikasi `token` terhadap `leader_magic_token_hash` dengan `timingSafeEqual` dan menerbitkan cookie sesi JWT `pilkades_leader_session` (`HttpOnly`, masa aktif 24 jam, terikat `leader_token_version`).
+- `POST /api/v1/auth/leader/logout` — Menghapus cookie `pilkades_leader_session`.
+
+#### 2.19 Data Monitoring Portal Pimpinan (`/api/v1/pimpinan/*`)
+- `GET /api/v1/pimpinan/overview` — Dilindungi `requireLeaderSession()` (`Cache-Control: no-store`). Mengembalikan ringkasan agregat kabupaten (`summary`), daftar pemenang/rekap 77 desa (`winners`), matriks progres 77 desa (`monitoring`), dan desa selisih tipis $\le 10$ (`close_races`) tanpa URL/path foto Form C1.
+- `GET /api/v1/pimpinan/villages/{villageId}` — Dilindungi `requireLeaderSession()` (`Cache-Control: no-store`). Mengembalikan rincian suara calon dan status masing-masing TPS di desa terpilih tanpa mengekspos foto Form C1.

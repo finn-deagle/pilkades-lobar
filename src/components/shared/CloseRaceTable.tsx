@@ -56,6 +56,7 @@ export interface CloseRaceTableProps {
   isLoading: boolean;
   onRefresh: () => void;
   onInspectInMonitoring: (villageName: string, districtId: string) => void;
+  onOpenVillageDetail?: (villageId: string) => void;
 }
 
 type MarginStatusFilter = 'ALL' | 'VALID' | 'SEMENTARA';
@@ -65,6 +66,7 @@ export function CloseRaceTable({
   isLoading,
   onRefresh,
   onInspectInMonitoring,
+  onOpenVillageDetail,
 }: CloseRaceTableProps) {
   const [maxMargin, setMaxMargin] = useState<number>(10);
   const [statusFilter, setStatusFilter] = useState<MarginStatusFilter>('ALL');
@@ -337,14 +339,26 @@ export function CloseRaceTable({
                           <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Cek TPS &amp; C1</span>
                         </Button>
-                        <Link
-                          href={`/desa/${item.village_id}`}
-                          target="_blank"
-                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0F766E] hover:bg-teal-50/50"
-                        >
-                          <span>Detail Rekap</span>
-                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
+                        {onOpenVillageDetail ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onOpenVillageDetail(item.village_id)}
+                          >
+                            <span>Detail Rekap</span>
+                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Button>
+                        ) : (
+                          <Link
+                            href={`/desa/${item.village_id}`}
+                            target="_blank"
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0F766E] hover:bg-teal-50/50"
+                          >
+                            <span>Detail Rekap</span>
+                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                        )}
                       </div>
                     </div>
                   </div>

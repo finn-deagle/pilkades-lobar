@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   Loader2,
+  Lock,
   RefreshCw,
   ShieldCheck,
   UserCheck,
@@ -21,7 +22,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ToastBanner } from '@/components/ui/Toast';
 import { cn } from '@/lib/utils';
 import type { ScheduleStatus, TpsStatus } from '@/shared/types/api';
-import { apiClient } from '@/shared/utils/api-client';
+import { ApiClientError, apiClient } from '@/shared/utils/api-client';
 import { formatDateWita, formatNumberID } from '@/shared/utils/formatters';
 
 type PublicDataStatus = 'VALID' | 'SEMENTARA' | 'BELUM_ADA_DATA';
@@ -84,6 +85,7 @@ export default function VillageRecapDetailPage() {
   const [data, setData] = useState<VillageRecapResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [isPublicClosed, setIsPublicClosed] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [chartMode, setChartMode] = useState<ChartMode>('compare');
 
@@ -124,11 +126,17 @@ export default function VillageRecapDetailPage() {
         `/api/v1/public/villages/${encodeURIComponent(villageId)}/recap`,
       );
       setData(res);
+      setIsPublicClosed(false);
       setErrorMessage(null);
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Gagal memuat rincian rekap desa.',
-      );
+      if (err instanceof ApiClientError && err.status === 403) {
+        setIsPublicClosed(true);
+        setErrorMessage(null);
+      } else {
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Gagal memuat rincian rekap desa.',
+        );
+      }
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -145,12 +153,18 @@ export default function VillageRecapDetailPage() {
         );
         if (!active) return;
         setData(res);
+        setIsPublicClosed(false);
         setErrorMessage(null);
       } catch (err) {
         if (!active) return;
-        setErrorMessage(
-          err instanceof Error ? err.message : 'Gagal memuat rincian rekap desa.',
-        );
+        if (err instanceof ApiClientError && err.status === 403) {
+          setIsPublicClosed(true);
+          setErrorMessage(null);
+        } else {
+          setErrorMessage(
+            err instanceof Error ? err.message : 'Gagal memuat rincian rekap desa.',
+          );
+        }
       } finally {
         if (active) setIsLoading(false);
       }
@@ -194,7 +208,41 @@ export default function VillageRecapDetailPage() {
       </header>
 
       <main className="mx-auto max-w-5xl space-y-5 px-4 py-5">
-        {isLoading ? (
+        {isPublicClosed ? (
+          <Card className="mx-auto max-w-xl border-amber-200 bg-white">
+            <CardContent className="space-y-4 px-6 py-10 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-[#B45309]">
+                <Lock className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <div className="space-y-1.5">
+                <h1 className="text-lg font-extrabold text-[#0F172A]">
+                  Rekapitulasi Publik Ditutup Sementara
+                </h1>
+                <p className="text-sm text-[#475569]">
+                  Rincian perolehan suara desa sedang dalam proses verifikasi panitia dan akan
+                  dibuka kembali setelah pelaksanaan selesai.
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  isLoading={isRefreshing}
+                  onClick={() => void fetchVillageRecap()}
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  <span>Coba Lagi</span>
+                </Button>
+                <Link
+                  href="/"
+                  className="inline-flex min-h-[40px] items-center rounded-lg bg-[#0F766E] px-4 text-sm font-semibold text-white"
+                >
+                  Kembali ke Beranda
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        ) : isLoading ? (
           <div className="flex min-h-[300px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white">
             <Loader2 className="h-8 w-8 animate-spin text-[#0F766E]" aria-hidden="true" />
             <p className="mt-3 text-sm text-[#475569]">Memuat rincian suara desa...</p>

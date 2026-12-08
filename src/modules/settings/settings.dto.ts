@@ -9,6 +9,7 @@ export const UpdateSettingsSchema = z
     election_start_time: timeHmSchema.optional(),
     operator_auth_mode: OperatorAuthModeSchema.optional(),
     is_manually_closed: z.boolean().optional(),
+    is_public_recap_enabled: z.boolean().optional(),
   })
   .strict()
   .refine(
@@ -16,7 +17,8 @@ export const UpdateSettingsSchema = z
       val.election_date !== undefined ||
       val.election_start_time !== undefined ||
       val.operator_auth_mode !== undefined ||
-      val.is_manually_closed !== undefined,
+      val.is_manually_closed !== undefined ||
+      val.is_public_recap_enabled !== undefined,
     { message: 'Minimal satu pengaturan wajib dikirim untuk diperbarui.' },
   );
 

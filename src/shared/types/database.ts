@@ -48,6 +48,9 @@ export interface SystemSettingsRow {
   closed_at: string | null;
   closed_by: string | null;
   operator_auth_mode: OperatorAuthMode;
+  is_public_recap_enabled: boolean;
+  leader_magic_token_hash: string | null;
+  leader_token_version: number;
   updated_by: string | null;
   created_at: string;
   updated_at: string;

@@ -3,6 +3,10 @@ import type { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import {
+  LEADER_SESSION_COOKIE,
+  verifyLeaderSessionToken,
+} from '@/lib/auth/leader-session';
+import {
   OPERATOR_SESSION_COOKIE,
   verifyOperatorSessionToken,
 } from '@/lib/auth/operator-session';
@@ -18,6 +22,7 @@ import {
 export interface SystemScheduleContext {
   settings: SystemSettingsRow | null;
   operator_auth_mode: OperatorAuthMode;
+  is_public_recap_enabled: boolean;
   schedule: ScheduleStatus;
 }
 
@@ -33,6 +38,7 @@ export async function getSystemScheduleContext(): Promise<SystemScheduleContext>
     return {
       settings: null,
       operator_auth_mode: 'PIN',
+      is_public_recap_enabled: true,
       schedule: evaluateScheduleStatus({
         electionDate: null,
         electionStartTime: DEFAULT_ELECTION_START_TIME,
@@ -44,11 +50,15 @@ export async function getSystemScheduleContext(): Promise<SystemScheduleContext>
   const normalizedSettings: SystemSettingsRow = {
     ...data,
     election_start_time: normalizeTimeHm(data.election_start_time),
+    is_public_recap_enabled: data.is_public_recap_enabled ?? true,
+    leader_magic_token_hash: data.leader_magic_token_hash ?? null,
+    leader_token_version: data.leader_token_version ?? 1,
   };
 
   return {
     settings: normalizedSettings,
     operator_auth_mode: normalizedSettings.operator_auth_mode,
+    is_public_recap_enabled: normalizedSettings.is_public_recap_enabled,
     schedule: evaluateScheduleStatus({
       electionDate: normalizedSettings.election_date,
       electionStartTime: normalizedSettings.election_start_time,
@@ -195,6 +205,57 @@ export async function requireOperatorSession(options?: {
     return {
       ok: false,
       response: jsonError('UNAUTHORIZED', 'Gagal memverifikasi sesi Operator.', 401),
+    };
+  }
+}
+
+export type LeaderGuardResult =
+  | { ok: true }
+  | { ok: false; response: NextResponse };
+
+export async function requireLeaderSession(): Promise<LeaderGuardResult> {
+  try {
+    const cookieStore = await cookies();
+    const rawToken = cookieStore.get(LEADER_SESSION_COOKIE)?.value;
+    if (!rawToken) {
+      return {
+        ok: false,
+        response: jsonError('UNAUTHORIZED', 'Silakan buka tautan khusus Pimpinan terlebih dahulu.', 401),
+      };
+    }
+
+    const payload = await verifyLeaderSessionToken(rawToken);
+    if (!payload) {
+      return {
+        ok: false,
+        response: jsonError('UNAUTHORIZED', 'Sesi Pimpinan tidak valid atau kedaluwarsa.', 401),
+      };
+    }
+
+    const adminClient = createAdminClient();
+    const { data, error } = await adminClient
+      .from('system_settings')
+      .select('leader_magic_token_hash, leader_token_version')
+      .eq('singleton_key', true)
+      .maybeSingle<Pick<SystemSettingsRow, 'leader_magic_token_hash' | 'leader_token_version'>>();
+
+    if (
+      error ||
+      !data ||
+      !data.leader_magic_token_hash ||
+      (data.leader_token_version ?? 1) !== payload.tv
+    ) {
+      return {
+        ok: false,
+        response: jsonError('UNAUTHORIZED', 'Tautan khusus Pimpinan telah dicabut atau diganti oleh Admin.', 401),
+      };
+    }
+
+    return { ok: true };
+  } catch {
+    return {
+      ok: false,
+      response: jsonError('UNAUTHORIZED', 'Gagal memverifikasi sesi Pimpinan.', 401),
     };
   }
 }

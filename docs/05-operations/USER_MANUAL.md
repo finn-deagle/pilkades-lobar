@@ -127,9 +127,11 @@ flowchart LR
 ### 3.3 Admin: Pengaturan Jadwal WITA, Master Data & Akun Operator
 
 1. **Masuk Admin:** Buka `/admin/login`, masukkan email & password Admin.
-2. **Pengaturan Jadwal & Mode Akses (`/admin/settings`):**
+2. **Pengaturan Jadwal, Visibilitas Publik & Link Pimpinan (`/admin/settings`):**
    * Tetapkan **Tanggal Pelaksanaan (WITA)** (`YYYY-MM-DD`) dan **Jam Mulai Penghitungan Suara (WITA)** (`HH:MM`, default pukul `14:00` WITA / jam 2 siang). Penginputan Operator baru terbuka pada tanggal tersebut setelah waktu server WITA mencapai jam mulai yang ditetapkan.
    * Pilih **Mode Akses Operator** (`Kode PIN`, `Password`, `Token Magic Link`, atau `Izinkan Ketiganya`).
+   * Gunakan tombol **Tutup Halaman Publik Sementara / Buka Kembali Halaman Publik** untuk menyembunyikan atau menampilkan kembali rekapitulasi masyarakat umum (`/` & `/desa/[id]`) tanpa memengaruhi akses Admin maupun Pimpinan.
+   * Klik **Terbitkan / Rotasi Link Pimpinan** untuk membuat satu tautan khusus (`/pimpinan/login?token=...`) bagi pimpinan memantau **Rekap 77 Desa**, **Monitoring 77 Desa**, dan **Selisih Tipis ($\le$10)** secara hanya-baca tanpa akses foto Form C1.
 
    > 🚫 **WARNING (PENUTUPAN MANUAL):**
    > Menekan **Selesaikan & Kunci Seluruh Penginputan Sekarang** langsung mengunci akses input seluruh Operator di 77 desa seketika meskipun masih di tanggal pelaksanaan. Gunakan hanya jika pemungutan/rekapitulasi telah resmi selesai atau dalam keadaan darurat.

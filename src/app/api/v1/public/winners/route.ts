@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getSystemScheduleContext } from '@/lib/auth/guards';
 import { RecapService } from '@/modules/recap/recap.service';
 import { jsonError, jsonSuccess } from '@/shared/utils/response';
 import { uuidSchema } from '@/shared/utils/validators';
@@ -15,6 +16,17 @@ const PublicWinnersQuerySchema = z
 
 export async function GET(request: Request) {
   try {
+    const ctx = await getSystemScheduleContext();
+    if (!ctx.is_public_recap_enabled) {
+      const closed = jsonError(
+        'FORBIDDEN',
+        'Rekapitulasi publik sedang ditutup sementara oleh Admin selama proses pemilihan berlangsung.',
+        403,
+      );
+      closed.headers.set('Cache-Control', 'public, max-age=0, s-maxage=15');
+      return closed;
+    }
+
     const { searchParams } = new URL(request.url);
     const parsed = PublicWinnersQuerySchema.safeParse({
       district_id: searchParams.get('district_id')?.trim() || undefined,

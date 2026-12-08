@@ -10,16 +10,34 @@ export type SystemSettingsPatch = Partial<
     | 'election_start_time'
     | 'operator_auth_mode'
     | 'is_manually_closed'
+    | 'is_public_recap_enabled'
+    | 'leader_magic_token_hash'
+    | 'leader_token_version'
     | 'closed_at'
     | 'closed_by'
     | 'updated_by'
   >
 >;
 
+export type PublicSystemSettings = Omit<SystemSettingsRow, 'leader_magic_token_hash'> & {
+  has_leader_link: boolean;
+};
+
+export function sanitizeSystemSettings(row: SystemSettingsRow): PublicSystemSettings {
+  const { leader_magic_token_hash, ...rest } = row;
+  return {
+    ...rest,
+    has_leader_link: Boolean(leader_magic_token_hash),
+  };
+}
+
 function normalizeSettingsRow(row: SystemSettingsRow): SystemSettingsRow {
   return {
     ...row,
     election_start_time: normalizeTimeHm(row.election_start_time),
+    is_public_recap_enabled: row.is_public_recap_enabled ?? true,
+    leader_magic_token_hash: row.leader_magic_token_hash ?? null,
+    leader_token_version: row.leader_token_version ?? 1,
   };
 }
 
@@ -65,9 +83,13 @@ export class SettingsRepository {
       .single<SystemSettingsRow>();
 
     if (error || !data) {
-      if (error?.message?.includes('election_start_time')) {
+      if (
+        error?.message?.includes('election_start_time') ||
+        error?.message?.includes('is_public_recap_enabled') ||
+        error?.message?.includes('leader_magic_token_hash')
+      ) {
         throw new Error(
-          'Kolom election_start_time belum tersedia di database. Jalankan migrasi supabase/migrations/20261206000002_election_start_time.sql di Supabase SQL Editor.',
+          'Kolom pengaturan terbaru belum tersedia di database. Jalankan migrasi SQL terbaru di Supabase SQL Editor.',
         );
       }
       throw error ?? new Error('Gagal memperbarui pengaturan sistem.');

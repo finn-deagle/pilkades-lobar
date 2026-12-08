@@ -26,7 +26,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ToastBanner } from '@/components/ui/Toast';
 import { cn } from '@/lib/utils';
 import type { ScheduleStatus } from '@/shared/types/api';
-import { apiClient } from '@/shared/utils/api-client';
+import { ApiClientError, apiClient } from '@/shared/utils/api-client';
 import { formatDateWita, formatNumberID, formatPercent, formatShortDateID } from '@/shared/utils/formatters';
 
 type PublicDataStatus = 'VALID' | 'SEMENTARA' | 'BELUM_ADA_DATA';
@@ -142,6 +142,7 @@ export default function PublicRecapHomePage() {
   const [winnersData, setWinnersData] = useState<PublicWinnersResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [isPublicClosed, setIsPublicClosed] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [districtId, setDistrictId] = useState<string>('');
@@ -158,11 +159,17 @@ export default function PublicRecapHomePage() {
       ]);
       setSummary(summaryRes);
       setWinnersData(winnersRes);
+      setIsPublicClosed(false);
       setErrorMessage(null);
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Gagal memuat data rekapitulasi publik.',
-      );
+      if (err instanceof ApiClientError && err.status === 403) {
+        setIsPublicClosed(true);
+        setErrorMessage(null);
+      } else {
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Gagal memuat data rekapitulasi publik.',
+        );
+      }
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -180,12 +187,18 @@ export default function PublicRecapHomePage() {
         if (!active) return;
         setSummary(summaryRes);
         setWinnersData(winnersRes);
+        setIsPublicClosed(false);
         setErrorMessage(null);
       } catch (err) {
         if (!active) return;
-        setErrorMessage(
-          err instanceof Error ? err.message : 'Gagal memuat data rekapitulasi publik.',
-        );
+        if (err instanceof ApiClientError && err.status === 403) {
+          setIsPublicClosed(true);
+          setErrorMessage(null);
+        } else {
+          setErrorMessage(
+            err instanceof Error ? err.message : 'Gagal memuat data rekapitulasi publik.',
+          );
+        }
       } finally {
         if (active) setIsLoading(false);
       }
@@ -363,6 +376,51 @@ export default function PublicRecapHomePage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-5 px-4 py-5">
+        {isPublicClosed ? (
+          <Card className="mx-auto max-w-2xl border-amber-200 bg-white">
+            <CardContent className="space-y-4 px-6 py-10 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-[#B45309]">
+                <Lock className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <div className="space-y-1.5">
+                <h1 className="text-lg font-extrabold text-[#0F172A] sm:text-xl">
+                  Rekapitulasi Publik Ditutup Sementara
+                </h1>
+                <p className="text-sm text-[#475569]">
+                  Saat ini proses penginputan dan verifikasi suara Pilkades di 77 desa sedang
+                  berlangsung. Hasil rekapitulasi resmi akan dibuka untuk umum setelah seluruh
+                  tahapan selesai.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  isLoading={isRefreshing}
+                  onClick={() => void fetchAllPublicData()}
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  <span>Cek Status Lagi</span>
+                </Button>
+                <Link
+                  href="/operator/login"
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[#0F766E] px-4 text-sm font-semibold text-white hover:bg-[#0D625B]"
+                >
+                  <UserCheck className="h-4 w-4" aria-hidden="true" />
+                  <span>Portal Operator</span>
+                </Link>
+                <Link
+                  href="/admin/login"
+                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-[#0F172A] hover:bg-slate-50"
+                >
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  <span>Portal Admin</span>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <>
         {/* Banner Jadwal & Pembaruan Terakhir */}
         {summary && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm">
@@ -831,6 +889,8 @@ export default function PublicRecapHomePage() {
               </CardContent>
             </Card>
           </div>
+        )}
+          </>
         )}
       </main>
     </div>

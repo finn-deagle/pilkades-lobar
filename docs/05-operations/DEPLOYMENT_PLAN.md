@@ -112,6 +112,7 @@ pnpm dlx vercel --prod
   5. `20261206000002_election_start_time.sql` *(jam mulai penghitungan suara WITA, default `14:00`)*
   6. `20261206000003_operator_single_session.sql` *(pembatasan 1 sesi aktif tunggal & peringatan login ganda)*
   7. `20261206000004_operator_spam_autolock.sql` *(Auto-Lock Spam Operator & indeks komposit `audit_logs`)*
+  8. `20261208000001_public_toggle_and_leader_link.sql` *(toggle `is_public_recap_enabled` & hash Magic Link Portal Pimpinan)*
 - [ ] *Row Level Security (RLS)* aktif (`ENABLED`) pada seluruh **9 tabel** (`districts`, `villages`, `candidates`, `admin_profiles`, `system_settings`, `operators`, `tps_submissions`, `tps_vote_entries`, `audit_logs`).
 - [ ] Private Storage Bucket **`c1-evidences`** aktif dengan `public = false`, batas ukuran `5 MB`, dan hanya menerima `image/jpeg`, `image/png`, `image/webp`.
 - [ ] Tabel `public.tps_submissions` masuk ke publication `supabase_realtime`.
@@ -137,6 +138,8 @@ pnpm dlx vercel --prod
 - [ ] Pilih **Mode Akses Operator** (direkomendasikan **`MAGIC_LINK`** agar bebas tebak kode TPS dan terlindungi pembatasan 1 sesi aktif tunggal).
 - [ ] Saat membagikan Magic Link ke 706 Operator via WhatsApp, sertakan instruksi singkat: *"Buka link sekali di Chrome/Safari dan jangan diteruskan ke orang lain."*
 - [ ] Pastikan status **Tutup Pelaksanaan Manual** dalam keadaan **Tidak Aktif (`false`)** agar jendela input terbuka saat tanggal & jam WITA tercapai.
+- [ ] Atur **Visibilitas Rekapitulasi Publik** di `/admin/settings` (`Tutup Halaman Publik Sementara` bila ingin menyembunyikan `/` dan `/desa/[id]` selama pemilihan berlangsung).
+- [ ] Terbitkan **Link Khusus Portal Pimpinan** di `/admin/settings` (`POST /api/v1/admin/settings/leader-link`) dan bagikan tautan `/pimpinan/login?token=...` kepada pimpinan terkait.
 
 ### Tahap D — Konfigurasi Vercel Firewall (Proteksi *Traffic Boom* di Level Jaringan — Hobby Plan)
 > Konfigurasi dilakukan langsung di **Vercel Dashboard → Project → Firewall** tanpa perlu redeploy kode.

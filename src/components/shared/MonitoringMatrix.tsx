@@ -67,7 +67,7 @@ export interface MonitoringMatrixProps {
   onDistrictChange: (districtId: string) => void;
   onSearchChange: (search: string) => void;
   onRefresh: () => void;
-  onOpenSubmission: (submissionId: string) => void;
+  onOpenSubmission?: (submissionId: string) => void;
 }
 
 const TPS_BOX_STYLE: Record<TpsStatus, string> = {
@@ -294,14 +294,14 @@ export function MonitoringMatrix({
 
                     <div className="flex flex-1 flex-wrap gap-1.5">
                       {village.tps_grid.map((cell) => {
-                        const clickable = Boolean(cell.submission_id);
+                        const clickable = Boolean(cell.submission_id && onOpenSubmission);
                         return (
                           <button
                             key={cell.tps_number}
                             type="button"
                             disabled={!clickable}
                             onClick={() =>
-                              cell.submission_id && onOpenSubmission(cell.submission_id)
+                              cell.submission_id && onOpenSubmission?.(cell.submission_id)
                             }
                             title={`TPS ${cell.tps_number} — ${cell.status}${clickable ? ' (Klik untuk cek)' : ''}`}
                             className={cn(
