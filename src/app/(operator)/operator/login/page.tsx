@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, CalendarClock, KeyRound, Link2, Lock, UserCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -24,7 +24,6 @@ interface SessionSnapshot {
 type ActiveTab = 'PIN' | 'PASSWORD' | 'MAGIC_LINK';
 
 function OperatorLoginContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const urlToken = searchParams.get('token')?.trim() ?? '';
 
@@ -50,7 +49,7 @@ function OperatorLoginContent() {
         if (!active) return;
 
         if (snapshot.operator) {
-          router.replace('/operator');
+          window.location.replace('/operator');
           return;
         }
 
@@ -77,8 +76,15 @@ function OperatorLoginContent() {
               token: urlToken,
             });
             if (active) {
-              router.replace('/operator');
-              router.refresh();
+              const check = await apiClient.get<SessionSnapshot>('/api/v1/auth/session');
+              if (!active) return;
+              if (!check.operator) {
+                setErrorMessage(
+                  'Browser HP Anda memblokir cookie sesi login. Gunakan Google Chrome atau Safari reguler, aktifkan cookie, lalu minta Admin klik Cabut Sesi sebelum mencoba lagi.',
+                );
+                return;
+              }
+              window.location.replace('/operator');
               return;
             }
           } catch (err) {
@@ -106,7 +112,7 @@ function OperatorLoginContent() {
     return () => {
       active = false;
     };
-  }, [router, urlToken]);
+  }, [urlToken]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -155,8 +161,14 @@ function OperatorLoginContent() {
     setIsSubmitting(true);
     try {
       await apiClient.post('/api/v1/auth/operator/login', payload);
-      router.replace('/operator');
-      router.refresh();
+      const check = await apiClient.get<SessionSnapshot>('/api/v1/auth/session');
+      if (!check.operator) {
+        setErrorMessage(
+          'Browser HP Anda memblokir cookie sesi login. Gunakan Google Chrome atau Safari reguler, aktifkan cookie, lalu minta Admin klik Cabut Sesi sebelum mencoba lagi.',
+        );
+        return;
+      }
+      window.location.replace('/operator');
     } catch (err) {
       if (err instanceof ApiClientError) {
         setErrorMessage(err.message);
