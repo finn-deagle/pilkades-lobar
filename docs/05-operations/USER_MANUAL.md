@@ -152,7 +152,7 @@ flowchart LR
 3. **Jika Verifikasi Dibagi antar Beberapa Admin:** Pilih kecamatan tugas Anda pada dropdown **Filter Wilayah Kecamatan** di panel kiri. Pilihan ini tersimpan di browser Anda, memfokuskan antrean FIFO, *Auto-Next*, dan notifikasi suara hanya untuk kecamatan tersebut.
 4. Pada panel kanan, periksa foto Form C1 menggunakan toolbar **`Zoom +`**, **`Zoom -`**, dan **`Putar 90°`**, lalu bandingkan dengan angka input Operator.
    * **Jika angka & foto sudah cocok:** Isi Catatan Admin (opsional) dan tekan **Setujui & Lanjut TPS Berikutnya** (*Auto-Next* ke antrean FIFO berikutnya).
-   * **Jika ada salah ketik atau foto buram/keliru:** Ubah angka pada kolom calon atau klik **Ganti Foto C1**, lalu tekan **Simpan Koreksi, Verifikasi & Lanjut**.
+   * **Jika ada salah ketik atau foto buram/keliru:** Ubah angka pada kolom calon atau klik **Ganti Foto C1**, lalu tekan **Simpan Koreksi, Verifikasi & Lanjut**; atau tekan **Kembalikan ke Draft (Minta Operator Perbaiki)** sambil mengisi alasan perbaikan agar Operator wajib membetulkan dan *Submit Final* ulang dari perangkatnya.
 5. Buka tab **Monitoring 77 Desa** untuk memantau progres seluruh kabupaten menggunakan 5 tombol filter cepat (**Semua Desa**, **Perlu Verifikasi**, **Masih Draft**, **Belum Masuk**, **100% Valid**), dan klik kotak nomor TPS berwarna biru/kuning/hijau untuk memeriksa berkasnya langsung.
 6. Buka tab **Selisih Tipis ($\le$10)** untuk memantau desa-desa dengan selisih suara #1 dan #2 bernilai $0$ s.d. $10$ suara (rawan potensi gugatan), membedakan yang sudah `VALID 100%` vs `SEMENTARA`, dan langsung membuka tombol **Cek TPS & C1** untuk audit ulang foto Form C1 di desa terkait.
 

@@ -245,6 +245,12 @@
 - **Response `200 OK`:** Mengembalikan status `TERVERIFIKASI`, `meta.pending_count`, `global_meta.pending_count`, serta `next_submission_id` (`uuid | null`) sebagai target *Auto-Next* ke TPS berikutnya di antrean FIFO (mengikuti `district_id` bila dipilih).
 - **HTTP Status Code:** `200 OK`, `404 Not Found`, `409 Conflict`.
 
+#### 2.13B Kembalikan TPS ke Draft (Minta Perbaikan Operator)
+- **Endpoint:** `POST /api/v1/admin/verifications/{submissionId}/reopen`
+- **Request Body:** `{ "admin_notes": "Alasan perbaikan wajib minimal 5 karakter", "district_id": "uuid-opsional" }`
+- **Deskripsi:** Mengembalikan TPS berstatus `MENUNGGU_VERIFIKASI` ke `DRAFT`, menghapus `submitted_at` & `submitted_by`, menyimpan `admin_notes` untuk ditampilkan pada halaman `/operator`, mencatat aksi `TPS_REOPENED_TO_DRAFT` di `audit_logs`, serta mengembalikan `next_submission_id` untuk *Auto-Next* antrean FIFO.
+- **HTTP Status Code:** `200 OK`, `400 Bad Request`, `404 Not Found`, `409 Conflict`.
+
 #### 2.14 Koreksi Suara / Foto C1 & Verifikasi oleh Admin
 - **Endpoint:** `PATCH /api/v1/admin/verifications/{submissionId}/correct`
 - **Content-Type:** `application/json` atau `multipart/form-data` (jika mengganti foto C1). Mendukung `district_id` opsional untuk cakupan *Auto-Next*.

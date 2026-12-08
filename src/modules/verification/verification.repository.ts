@@ -330,6 +330,28 @@ export class VerificationRepository {
     return data ?? null;
   }
 
+  async reopenSubmissionToDraft(params: {
+    submissionId: string;
+    adminNotes: string;
+  }): Promise<TpsSubmissionRow | null> {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase
+      .from('tps_submissions')
+      .update({
+        status: 'DRAFT' satisfies SubmissionWorkflowStatus,
+        submitted_at: null,
+        submitted_by: null,
+        admin_notes: params.adminNotes,
+      })
+      .eq('id', params.submissionId)
+      .eq('status', 'MENUNGGU_VERIFIKASI')
+      .select('*')
+      .maybeSingle<TpsSubmissionRow>();
+
+    if (error) throw new Error(error.message);
+    return data ?? null;
+  }
+
   async upsertVoteEntries(
     submissionId: string,
     entries: Array<{ candidate_id: string; votes: number }>,

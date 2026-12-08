@@ -11,6 +11,7 @@ import {
   Loader2,
   Radio,
   RefreshCw,
+  RotateCcw,
   Save,
   Volume2,
   VolumeX,
@@ -35,6 +36,7 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Modal } from '@/components/ui/Modal';
 import { ToastBanner } from '@/components/ui/Toast';
 import { createClient as createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
@@ -228,6 +230,10 @@ function AdminVerificationContent() {
   const [isApproving, setIsApproving] = useState<boolean>(false);
   const [isCorrecting, setIsCorrecting] = useState<boolean>(false);
   const [isReplacingC1, setIsReplacingC1] = useState<boolean>(false);
+  const [isReopening, setIsReopening] = useState<boolean>(false);
+  const [showReopenModal, setShowReopenModal] = useState<boolean>(false);
+  const [reopenReason, setReopenReason] = useState<string>('');
+  const [reopenError, setReopenError] = useState<string | null>(null);
 
   // Monitoring state
   const [monitoringData, setMonitoringData] = useState<MonitoringVillagesResponse | null>(null);
@@ -716,6 +722,65 @@ function AdminVerificationContent() {
       });
     } finally {
       setIsApproving(false);
+    }
+  };
+
+  const handleOpenReopenModal = () => {
+    setReopenReason(adminNotes.trim());
+    setReopenError(null);
+    setShowReopenModal(true);
+  };
+
+  const handleReopenToDraft = async () => {
+    if (!detail) return;
+    const trimmedReason = reopenReason.trim();
+    if (trimmedReason.length < 5) {
+      setReopenError('Tuliskan alasan perbaikan minimal 5 karakter agar Operator tahu bagian yang harus diperbaiki.');
+      return;
+    }
+
+    setIsReopening(true);
+    setReopenError(null);
+    setFeedback(null);
+    try {
+      const res = await apiClient.post<ApproveResponse>(
+        `/api/v1/admin/verifications/${encodeURIComponent(detail.submission.id)}/reopen`,
+        {
+          admin_notes: trimmedReason,
+          district_id: districtFilter || null,
+        },
+      );
+
+      setMeta(res.meta);
+      setGlobalMeta(res.global_meta);
+      knownPendingIdsRef.current?.delete(detail.submission.id);
+      setShowReopenModal(false);
+      setReopenReason('');
+
+      setFeedback({
+        variant: 'info',
+        title: `Desa ${detail.village.name} — TPS ${detail.submission.tps_number} dikembalikan ke Draft`,
+        message: res.next_submission_id
+          ? 'Operator kini dapat memperbaiki data/foto C1. Otomatis membuka antrean FIFO berikutnya.'
+          : 'Operator kini dapat memperbaiki data/foto C1. Antrean FIFO verifikasi saat ini kosong.',
+      });
+
+      if (res.next_submission_id) {
+        setSelectedId(res.next_submission_id);
+        await fetchQueue({ silent: true, autoSelectId: res.next_submission_id });
+      } else {
+        setSelectedId(null);
+        setDetail(null);
+        await fetchQueue({ autoSelectId: null });
+      }
+      void fetchCloseRaces({ silent: true });
+    } catch (err) {
+      if (handleAuthError(err)) return;
+      setReopenError(
+        err instanceof Error ? err.message : 'Gagal mengembalikan TPS ke status Draft.',
+      );
+    } finally {
+      setIsReopening(false);
     }
   };
 
@@ -1363,11 +1428,25 @@ function AdminVerificationContent() {
                                 variant="outline"
                                 fullWidth
                                 isLoading={isCorrecting}
-                                disabled={isApproving || isReplacingC1}
+                                disabled={isApproving || isReplacingC1 || isReopening}
                                 onClick={() => void handleSaveCorrection(false)}
                               >
                                 <Save className="h-4 w-4" aria-hidden="true" />
                                 <span>Simpan Koreksi Saja (Tanpa Verifikasi Akhir)</span>
+                              </Button>
+                            )}
+
+                            {detail.submission.status === 'MENUNGGU_VERIFIKASI' && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                fullWidth
+                                disabled={isApproving || isCorrecting || isReplacingC1 || isReopening}
+                                onClick={handleOpenReopenModal}
+                                className="border-amber-300 text-amber-800 hover:bg-amber-50"
+                              >
+                                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                                <span>Kembalikan ke Draft (Minta Operator Perbaiki)</span>
                               </Button>
                             )}
 
@@ -1455,6 +1534,85 @@ function AdminVerificationContent() {
         onOpen={(submissionId) => void handleOpenFromNotification(submissionId)}
         onDismiss={() => setIncomingNotice(null)}
       />
+
+      <Modal
+        open={showReopenModal}
+        title={
+          detail
+            ? `Kembalikan TPS ${detail.submission.tps_number} (${detail.village.name}) ke Draft?`
+            : 'Kembalikan TPS ke Draft?'
+        }
+        description="Status TPS akan kembali menjadi Draft sehingga Operator wajib memperbaiki angka atau foto Form C1 lalu mengirim ulang (Submit Final)."
+        onClose={() => !isReopening && setShowReopenModal(false)}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setShowReopenModal(false)}
+              disabled={isReopening}
+            >
+              Batal
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => void handleReopenToDraft()}
+              isLoading={isReopening}
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Kembalikan ke Draft &amp; Lanjut
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          {reopenError && (
+            <ToastBanner
+              variant="error"
+              title="Alasan Diperlukan"
+              message={reopenError}
+              onDismiss={() => setReopenError(null)}
+            />
+          )}
+
+          <div>
+            <p className="mb-1.5 text-xs font-semibold text-[#475569]">Pilih Alasan Cepat:</p>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                'Foto Form C1 buram / tidak terbaca',
+                'Foto Form C1 terpotong / salah lembar',
+                'Angka perolehan suara tidak sesuai Form C1',
+              ].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setReopenReason(preset)}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-[#0F172A] hover:bg-slate-100"
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="reopen-reason-input"
+              className="mb-1.5 block text-sm font-medium text-[#0F172A]"
+            >
+              Catatan Perbaikan untuk Operator <span className="text-[#B91C1C]">*</span>
+            </label>
+            <textarea
+              id="reopen-reason-input"
+              rows={3}
+              maxLength={500}
+              value={reopenReason}
+              onChange={(e) => setReopenReason(e.target.value)}
+              placeholder="Contoh: Foto Form C1 terlalu buram pada bagian suara calon no. 2, silakan foto ulang yang jelas."
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+            />
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

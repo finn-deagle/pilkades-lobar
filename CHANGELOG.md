@@ -11,6 +11,7 @@ Format dokumen ini mengacu pada standar internasional [Keep a Changelog](https:/
 ### Added
 - **Toggle Visibilitas Rekapitulasi Publik (`is_public_recap_enabled`):** Kontrol instan di `/admin/settings` beserta proteksi pada `/`, `/desa/[id]`, dan `/api/v1/public/*` (`403 FORBIDDEN`) untuk menyembunyikan halaman publik sementara selama proses pemilihan berlangsung dan membukanya kembali setelah selesai tanpa redeploy.
 - **Portal Monitoring Pimpinan (`/pimpinan` & `/pimpinan/login`):** Portal khusus hanya-baca menggunakan 1 tautan Magic Link bersama yang dikelola dari `/admin/settings` (`POST /api/v1/admin/settings/leader-link`, cookie JWT `pilkades_leader_session`) untuk memantau **Rekap 77 Desa**, **Monitoring 77 Desa**, dan **Selisih Tipis ($\le$10)** tanpa akses foto Form C1.
+- **Kembalikan TPS ke Draft oleh Admin (`POST /api/v1/admin/verifications/[id]/reopen`):** Tombol **Kembalikan ke Draft (Minta Operator Perbaiki)** di `/admin` (dengan alasan wajib tercatat di `audit_logs`) untuk mengembalikan pengajuan `MENUNGGU_VERIFIKASI` menjadi `DRAFT` dan menampilkan banner catatan perbaikan Admin di `/operator`.
 - **Migrasi DB `20261208000001_public_toggle_and_leader_link.sql`:** Penambahan kolom `is_public_recap_enabled`, `leader_magic_token_hash`, dan `leader_token_version` pada `public.system_settings`.
 
 ---

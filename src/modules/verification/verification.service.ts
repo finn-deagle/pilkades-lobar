@@ -5,6 +5,7 @@ import type {
   CorrectSubmissionDTO,
   ListVerificationsQueryDTO,
   MonitoringVillagesQueryDTO,
+  ReopenSubmissionDTO,
 } from '@/modules/verification/verification.dto';
 import {
   VerificationRepository,
@@ -292,6 +293,90 @@ export class VerificationService {
         status: updated.status,
         verified_at: updated.verified_at,
         verified_by: updated.verified_by,
+        admin_notes: updated.admin_notes,
+        next_submission_id: nextSubmissionId,
+        meta,
+        global_meta: globalMeta ?? meta,
+      },
+    };
+  }
+
+  async reopenSubmissionToDraft(
+    submissionId: string,
+    dto: ReopenSubmissionDTO,
+    admin: AdminProfileRow,
+    ipAddress: string | null,
+  ): Promise<ServiceResult<unknown>> {
+    const found = await this.repo.findSubmissionDetailById(submissionId);
+    if (!found) {
+      return {
+        ok: false,
+        code: 'NOT_FOUND',
+        message: 'Data pengajuan TPS tidak ditemukan.',
+        status: 404,
+      };
+    }
+
+    const { submission } = found;
+    if (submission.status !== 'MENUNGGU_VERIFIKASI') {
+      return {
+        ok: false,
+        code: 'CONFLICT',
+        message:
+          submission.status === 'TERVERIFIKASI'
+            ? 'TPS sudah berstatus TERVERIFIKASI. Gunakan fitur Koreksi Admin jika ada perubahan.'
+            : 'TPS ini sudah berstatus DRAFT.',
+        status: 409,
+      };
+    }
+
+    const updated = await this.repo.reopenSubmissionToDraft({
+      submissionId: submission.id,
+      adminNotes: dto.admin_notes,
+    });
+
+    if (!updated) {
+      return {
+        ok: false,
+        code: 'CONFLICT',
+        message: 'Status pengajuan TPS berubah saat proses pengembalian berlangsung.',
+        status: 409,
+      };
+    }
+
+    const districtVillageIds = await this.resolveDistrictVillageIds(dto.district_id);
+    const [nextSubmissionId, meta, globalMeta] = await Promise.all([
+      this.repo.findNextPendingSubmissionId(updated.id, districtVillageIds),
+      this.repo.countSubmissionsByStatus(districtVillageIds),
+      districtVillageIds !== undefined
+        ? this.repo.countSubmissionsByStatus()
+        : Promise.resolve(null),
+    ]);
+
+    await recordAuditLog({
+      actorType: 'ADMIN',
+      actorId: admin.id,
+      actorName: admin.full_name,
+      action: 'TPS_REOPENED_TO_DRAFT',
+      entityType: 'tps_submissions',
+      entityId: updated.id,
+      payload: {
+        village_id: updated.village_id,
+        tps_number: updated.tps_number,
+        previous_status: submission.status,
+        new_status: updated.status,
+        admin_notes: updated.admin_notes,
+      },
+      ipAddress,
+    });
+
+    return {
+      ok: true,
+      data: {
+        submission_id: updated.id,
+        village_id: updated.village_id,
+        tps_number: updated.tps_number,
+        status: updated.status,
         admin_notes: updated.admin_notes,
         next_submission_id: nextSubmissionId,
         meta,

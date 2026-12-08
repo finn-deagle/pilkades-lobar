@@ -93,10 +93,22 @@ export const MonitoringVillagesQuerySchema = z
   })
   .strict();
 
+export const ReopenSubmissionSchema = z
+  .object({
+    admin_notes: z
+      .string()
+      .trim()
+      .min(5, 'Alasan pengembalian ke draft minimal 5 karakter')
+      .max(500, 'Catatan Admin maksimal 500 karakter'),
+    district_id: uuidSchema.optional().nullable(),
+  })
+  .strict();
+
 export type VerificationStatusFilter = z.infer<typeof VerificationStatusFilterSchema>;
 export type VerificationSortOption = z.infer<typeof VerificationSortSchema>;
 export type ListVerificationsQueryDTO = z.infer<typeof ListVerificationsQuerySchema>;
 export type ApproveSubmissionDTO = z.infer<typeof ApproveSubmissionSchema>;
+export type ReopenSubmissionDTO = z.infer<typeof ReopenSubmissionSchema>;
 export type CorrectVoteEntryDTO = z.infer<typeof CorrectVoteEntrySchema>;
 export type CorrectSubmissionDTO = z.infer<typeof CorrectSubmissionSchema>;
 export type MonitoringCategory = z.infer<typeof MonitoringCategorySchema>;

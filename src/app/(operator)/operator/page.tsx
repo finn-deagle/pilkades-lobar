@@ -910,6 +910,14 @@ export default function OperatorTallyPage() {
                     />
                   )}
 
+                  {tpsDetail.status === 'DRAFT' && tpsDetail.submission?.admin_notes && (
+                    <ToastBanner
+                      variant="error"
+                      title="Dikembalikan oleh Admin untuk Diperbaiki"
+                      message={`Catatan Admin: "${tpsDetail.submission.admin_notes}". Silakan perbaiki angka suara atau foto Form C1 lalu tekan Submit Final kembali.`}
+                    />
+                  )}
+
                   {tpsDetail.is_locked &&
                     tpsDetail.status !== 'TERVERIFIKASI' &&
                     tpsDetail.status !== 'MENUNGGU_VERIFIKASI' && (
