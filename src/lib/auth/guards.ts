@@ -165,19 +165,7 @@ export async function requireOperatorSession(options?: {
       .eq('id', payload.sub)
       .maybeSingle<AuthenticatedOperator>();
 
-    const isSessionExpired =
-      op?.active_session_expires_at !== null &&
-      op?.active_session_expires_at !== undefined &&
-      new Date(op.active_session_expires_at).getTime() <= Date.now();
-
-    if (
-      opError ||
-      !op ||
-      !op.is_active ||
-      op.token_version !== payload.tv ||
-      (op.active_session_id ?? null) !== (payload.sid ?? null) ||
-      isSessionExpired
-    ) {
+    if (opError || !op || !op.is_active || op.token_version !== payload.tv) {
       return {
         ok: false,
         response: jsonError(

@@ -1,17 +1,13 @@
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import {
   getSystemScheduleContext,
-  hasActiveOperatorSession,
   requireAdminSession,
   requireLeaderSession,
   requireOperatorSession,
 } from '@/lib/auth/guards';
 import { signLeaderSession } from '@/lib/auth/leader-session';
-import {
-  OPERATOR_SESSION_TTL_SECONDS,
-  signOperatorSession,
-} from '@/lib/auth/operator-session';
+import { signOperatorSession } from '@/lib/auth/operator-session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { recordAuditLog } from '@/modules/audit/audit.service';
@@ -239,77 +235,14 @@ export async function loginOperator(
 
   const nowIso = new Date().toISOString();
 
-  if (hasActiveOperatorSession(op)) {
-    await adminClient
-      .from('operators')
-      .update({
-        failed_attempts: 0,
-        locked_until: null,
-        duplicate_login_attempts: (op.duplicate_login_attempts ?? 0) + 1,
-        last_duplicate_login_at: nowIso,
-        last_duplicate_login_ip: ipAddress,
-      })
-      .eq('id', op.id);
-
-    await recordAuditLog({
-      actorType: 'OPERATOR',
-      actorId: op.id,
-      actorName: op.full_name,
-      action: 'OPERATOR_DUPLICATE_LOGIN_BLOCKED',
-      entityType: 'operators',
-      entityId: op.id,
-      payload: {
-        mode: dto.mode,
-        active_session_expires_at: op.active_session_expires_at,
-        duplicate_login_attempts: (op.duplicate_login_attempts ?? 0) + 1,
-      },
-      ipAddress,
-    });
-
-    return {
-      ok: false,
-      code: 'SESSION_ALREADY_ACTIVE',
-      message:
-        'Akun sudah digunakan login di perangkat lain. Silakan keluar (logout) terlebih dahulu dari perangkat sebelumnya, atau hubungi Admin jika HP bermasalah / tautan diduga bocor.',
-      status: 409,
-    };
-  }
-
-  const sessionId = randomUUID();
-  const sessionExpiresAt = new Date(Date.now() + OPERATOR_SESSION_TTL_SECONDS * 1000).toISOString();
-
-  const { data: claimedSession, error: claimError } = await adminClient
+  await adminClient
     .from('operators')
     .update({
       failed_attempts: 0,
       locked_until: null,
       last_login_at: nowIso,
-      active_session_id: sessionId,
-      active_session_expires_at: sessionExpiresAt,
     })
-    .eq('id', op.id)
-    .or(`active_session_id.is.null,active_session_expires_at.lte.${nowIso}`)
-    .select('id')
-    .maybeSingle();
-
-  if (claimError) {
-    if (claimError.message?.includes('active_session_id')) {
-      throw new Error(
-        'Kolom sesi tunggal operator belum tersedia. Jalankan migrasi supabase/migrations/20261206000003_operator_single_session.sql di Supabase SQL Editor.',
-      );
-    }
-    throw claimError;
-  }
-
-  if (!claimedSession) {
-    return {
-      ok: false,
-      code: 'SESSION_ALREADY_ACTIVE',
-      message:
-        'Akun sudah digunakan login di perangkat lain. Silakan keluar (logout) terlebih dahulu dari perangkat sebelumnya atau hubungi Admin.',
-      status: 409,
-    };
-  }
+    .eq('id', op.id);
 
   const sessionToken = await signOperatorSession({
     sub: op.id,
@@ -317,7 +250,6 @@ export async function loginOperator(
     vid: op.village_id,
     tps: op.tps_number,
     tv: op.token_version,
-    sid: sessionId,
   });
 
   await recordAuditLog({
