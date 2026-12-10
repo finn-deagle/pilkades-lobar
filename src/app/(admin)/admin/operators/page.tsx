@@ -12,7 +12,6 @@ import {
   KeyRound,
   Link2,
   LockOpen,
-  LogOut,
   Pencil,
   Plus,
   Search,
@@ -57,12 +56,7 @@ interface GenerateVillageResponse {
   credentials: GeneratedTpsCredential[];
 }
 
-type OperatorSecurityFilter =
-  | 'ALL'
-  | 'DUPLICATE_ALERT'
-  | 'SPAM_LOCKED'
-  | 'ACTIVE_SESSION'
-  | 'LOCKED';
+type OperatorSecurityFilter = 'ALL' | 'SPAM_LOCKED' | 'LOCKED';
 
 const OPERATORS_PER_PAGE = 25;
 
@@ -98,7 +92,12 @@ export default function AdminOperatorsPage() {
   const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null);
   const [editingOp, setEditingOp] = useState<PublicOperator | null>(null);
   const [fullName, setFullName] = useState('');
+  const [assignmentMode, setAssignmentMode] = useState<'SINGLE_OR_GLOBAL' | 'MULTI_VILLAGES'>(
+    'SINGLE_OR_GLOBAL',
+  );
   const [villageId, setVillageId] = useState('');
+  const [assignedVillageIds, setAssignedVillageIds] = useState<string[]>([]);
+  const [multiVillageSearch, setMultiVillageSearch] = useState('');
   const [tpsNumber, setTpsNumber] = useState('');
   const [operatorCode, setOperatorCode] = useState('');
   const [pin, setPin] = useState('');
@@ -174,41 +173,57 @@ export default function AdminOperatorsPage() {
   );
 
   const securityCounts = useMemo(() => {
-    let duplicateAlert = 0;
     let spamLocked = 0;
-    let activeSession = 0;
     let locked = 0;
     for (const op of operators) {
-      if (op.duplicate_login_attempts > 0) duplicateAlert += 1;
       if (op.spam_locked_at !== null) spamLocked += 1;
-      if (op.has_active_session) activeSession += 1;
       if (op.locked_until !== null) locked += 1;
     }
-    return { duplicateAlert, spamLocked, activeSession, locked };
+    return { spamLocked, locked };
   }, [operators]);
 
   const filteredOperators = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return operators.filter((op) => {
-      if (filterVillageId === '__GLOBAL__' && op.village_id !== null) return false;
-      if (filterVillageId && filterVillageId !== '__GLOBAL__' && op.village_id !== filterVillageId) {
+      if (
+        filterVillageId === '__GLOBAL__' &&
+        (op.village_id !== null || (op.assigned_village_ids?.length ?? 0) > 0)
+      ) {
         return false;
       }
-      if (statusFilter === 'DUPLICATE_ALERT' && op.duplicate_login_attempts <= 0) return false;
+      if (
+        filterVillageId &&
+        filterVillageId !== '__GLOBAL__' &&
+        op.village_id !== filterVillageId &&
+        !(op.assigned_village_ids ?? []).includes(filterVillageId)
+      ) {
+        return false;
+      }
       if (statusFilter === 'SPAM_LOCKED' && op.spam_locked_at === null) return false;
-      if (statusFilter === 'ACTIVE_SESSION' && !op.has_active_session) return false;
       if (statusFilter === 'LOCKED' && op.locked_until === null) return false;
       if (!q) return true;
       const tpsLabel = op.tps_number ? `tps ${op.tps_number}` : '';
+      const multiVillageMatch = (op.assigned_villages ?? []).some((v) =>
+        v.name.toLowerCase().includes(q),
+      );
       return (
         op.full_name.toLowerCase().includes(q) ||
         (op.operator_code?.toLowerCase().includes(q) ?? false) ||
         (op.username?.toLowerCase().includes(q) ?? false) ||
         (op.village_name?.toLowerCase().includes(q) ?? false) ||
+        multiVillageMatch ||
         tpsLabel.includes(q)
       );
     });
   }, [operators, filterVillageId, statusFilter, searchQuery]);
+
+  const filteredModalVillages = useMemo(() => {
+    const q = multiVillageSearch.trim().toLowerCase();
+    if (!q) return villages;
+    return villages.filter(
+      (v) => v.name.toLowerCase().includes(q) || v.district_name.toLowerCase().includes(q),
+    );
+  }, [villages, multiVillageSearch]);
 
   const totalPages = Math.max(1, Math.ceil(filteredOperators.length / OPERATORS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -222,7 +237,10 @@ export default function AdminOperatorsPage() {
     setFormMode('create');
     setEditingOp(null);
     setFullName('');
+    setAssignmentMode('SINGLE_OR_GLOBAL');
     setVillageId(filterVillageId && filterVillageId !== '__GLOBAL__' ? filterVillageId : '');
+    setAssignedVillageIds([]);
+    setMultiVillageSearch('');
     setTpsNumber('');
     setOperatorCode('');
     setPin('');
@@ -235,7 +253,11 @@ export default function AdminOperatorsPage() {
     setFormMode('edit');
     setEditingOp(op);
     setFullName(op.full_name);
+    const hasMulti = (op.assigned_village_ids?.length ?? 0) > 0;
+    setAssignmentMode(hasMulti ? 'MULTI_VILLAGES' : 'SINGLE_OR_GLOBAL');
     setVillageId(op.village_id ?? '');
+    setAssignedVillageIds(op.assigned_village_ids ?? []);
+    setMultiVillageSearch('');
     setTpsNumber(op.tps_number ? String(op.tps_number) : '');
     setOperatorCode(op.operator_code ?? '');
     setUsername(op.username ?? '');
@@ -293,14 +315,25 @@ export default function AdminOperatorsPage() {
       }
     }
 
-    const parsedTps = villageId && tpsNumber ? Number.parseInt(tpsNumber, 10) : null;
+    if (assignmentMode === 'MULTI_VILLAGES' && assignedVillageIds.length === 0) {
+      setFeedback({
+        variant: 'error',
+        title: 'Pilih Desa Tugas',
+        message: 'Pilih minimal 1 desa untuk mode Operator Multi-Desa (OPD).',
+      });
+      return;
+    }
+
+    const isMulti = assignmentMode === 'MULTI_VILLAGES';
+    const parsedTps = !isMulti && villageId && tpsNumber ? Number.parseInt(tpsNumber, 10) : null;
 
     setIsSubmitting(true);
     try {
       if (formMode === 'create') {
         const res = await apiClient.post<OperatorMutationResponse>('/api/v1/admin/operators', {
           full_name: fullName.trim(),
-          village_id: villageId || null,
+          village_id: isMulti ? null : villageId || null,
+          assigned_village_ids: isMulti ? assignedVillageIds : [],
           tps_number: parsedTps,
           operator_code: operatorCode.trim() ? operatorCode.trim().toUpperCase() : null,
           pin: pin.trim() || null,
@@ -323,7 +356,8 @@ export default function AdminOperatorsPage() {
           `/api/v1/admin/operators/${editingOp.id}`,
           {
             full_name: fullName.trim(),
-            village_id: villageId || null,
+            village_id: isMulti ? null : villageId || null,
+            assigned_village_ids: isMulti ? assignedVillageIds : [],
             tps_number: parsedTps,
             operator_code: operatorCode.trim() ? operatorCode.trim().toUpperCase() : null,
             username: username.trim() ? username.trim().toLowerCase() : null,
@@ -504,28 +538,6 @@ export default function AdminOperatorsPage() {
     }
   }
 
-  async function handleRevokeSession(op: PublicOperator) {
-    setFeedback(null);
-    try {
-      await apiClient.post<PublicOperator>(
-        `/api/v1/admin/operators/${op.id}/revoke-session`,
-        {},
-      );
-      await refreshOperators();
-      setFeedback({
-        variant: 'success',
-        title: 'Sesi HP Dicabut',
-        message: `Sesi aktif & peringatan login ganda untuk ${op.full_name} telah dibersihkan tanpa mengubah Magic Link/kredensial.`,
-      });
-    } catch (err) {
-      setFeedback({
-        variant: 'error',
-        title: 'Gagal Mencabut Sesi',
-        message: err instanceof ApiClientError ? err.message : 'Terjadi kesalahan sistem.',
-      });
-    }
-  }
-
   async function handleConfirmDelete() {
     if (!deletingOp) return;
     setIsSubmitting(true);
@@ -583,27 +595,6 @@ export default function AdminOperatorsPage() {
             title={feedback.title}
             message={feedback.message}
             onDismiss={() => setFeedback(null)}
-          />
-        )}
-
-        {securityCounts.duplicateAlert > 0 && (
-          <ToastBanner
-            variant="error"
-            title={`Terdeteksi ${securityCounts.duplicateAlert} Akun dengan Percobaan Login Ganda`}
-            message="Terdapat riwayat percobaan login ganda saat akun masih aktif di perangkat lain (peringatan tetap tampil walau operator sudah logout agar Admin mengetahuinya). Setelah konfirmasi, klik Cabut Sesi / Bersihkan Peringatan atau Rotasi / Link Baru."
-            action={
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setStatusFilter('DUPLICATE_ALERT');
-                  setCurrentPage(1);
-                }}
-                className="border-red-300 bg-white text-[#B91C1C] hover:bg-red-50"
-              >
-                Tampilkan Akun Bermasalah
-              </Button>
-            }
           />
         )}
 
@@ -683,16 +674,8 @@ export default function AdminOperatorsPage() {
                   [
                     { id: 'ALL', label: `Semua (${operators.length})` },
                     {
-                      id: 'DUPLICATE_ALERT',
-                      label: `Peringatan Login Ganda (${securityCounts.duplicateAlert})`,
-                    },
-                    {
                       id: 'SPAM_LOCKED',
                       label: `Auto-Lock Spam (${securityCounts.spamLocked})`,
-                    },
-                    {
-                      id: 'ACTIVE_SESSION',
-                      label: `Sesi HP Aktif (${securityCounts.activeSession})`,
                     },
                     { id: 'LOCKED', label: `Terkunci Brute-Force (${securityCounts.locked})` },
                   ] as const
@@ -733,11 +716,15 @@ export default function AdminOperatorsPage() {
                 <div className="space-y-3">
                   {paginatedOperators.map((op) => {
                   const isLocked = op.locked_until !== null;
-                  const assignmentText = op.village_name
-                    ? op.tps_number
-                      ? `Desa ${op.village_name} — TPS ${op.tps_number}`
-                      : `Desa ${op.village_name} (Semua TPS)`
-                    : 'Lintas Semua Desa';
+                  const assignedList = op.assigned_villages ?? [];
+                  const assignmentText =
+                    assignedList.length > 0
+                      ? `OPD Multi-Desa (${assignedList.length} desa): ${assignedList.map((v) => v.name).join(', ')}`
+                      : op.village_name
+                        ? op.tps_number
+                          ? `Desa ${op.village_name} — TPS ${op.tps_number}`
+                          : `Desa ${op.village_name} (Semua TPS)`
+                        : 'Lintas Semua Desa';
 
                   return (
                     <div
@@ -751,11 +738,8 @@ export default function AdminOperatorsPage() {
                             <Badge variant={op.is_active ? 'valid' : 'locked'}>
                               {op.is_active ? 'Aktif' : 'Nonaktif'}
                             </Badge>
-                            {op.has_active_session && <Badge variant="pending">Sesi HP Aktif</Badge>}
-                            {op.duplicate_login_attempts > 0 && (
-                              <Badge variant="locked">
-                                Peringatan Login Ganda ({op.duplicate_login_attempts}x)
-                              </Badge>
+                            {assignedList.length > 0 && (
+                              <Badge variant="pending">OPD ({assignedList.length} Desa)</Badge>
                             )}
                             {op.spam_locked_at && <Badge variant="locked">Auto-Lock Spam</Badge>}
                             {isLocked && <Badge variant="locked">Terkunci Brute-Force</Badge>}
@@ -779,26 +763,7 @@ export default function AdminOperatorsPage() {
 
                           <p className="text-xs text-[#475569]">
                             Login terakhir: {formatDateWita(op.last_login_at)}
-                            {op.has_active_session && op.active_session_expires_at
-                              ? ` • Sesi aktif s.d. ${formatDateWita(op.active_session_expires_at)}`
-                              : ''}
                           </p>
-                          {op.duplicate_login_attempts > 0 && (
-                            <p className="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-[#B91C1C]">
-                              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                              <span>
-                                Percobaan login perangkat lain ditolak ({op.duplicate_login_attempts}x,
-                                terakhir {formatDateWita(op.last_duplicate_login_at)} • IP:{' '}
-                                {op.last_duplicate_login_ip ?? '-'}).
-                                {!op.has_active_session ? ' (Sesi HP saat ini sudah logout).' : ''}{' '}
-                                Klik <strong>Rotasi / Link Baru</strong> jika tautan bocor, atau{' '}
-                                <strong>
-                                  {op.has_active_session ? 'Cabut Sesi' : 'Bersihkan Peringatan'}
-                                </strong>{' '}
-                                bila sudah aman.
-                              </span>
-                            </p>
-                          )}
                           {op.spam_locked_at && (
                             <p className="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-[#B91C1C]">
                               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -821,17 +786,6 @@ export default function AdminOperatorsPage() {
                             >
                               <LockOpen className="h-3.5 w-3.5" aria-hidden="true" />
                               Buka Kunci
-                            </Button>
-                          )}
-                          {(op.has_active_session || op.duplicate_login_attempts > 0) && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleRevokeSession(op)}
-                              className="border-amber-300 text-[#B45309] hover:bg-amber-50"
-                            >
-                              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                              {op.has_active_session ? 'Cabut Sesi' : 'Bersihkan Peringatan'}
                             </Button>
                           )}
                           <Button variant="outline" size="sm" onClick={() => openRotateModal(op)}>
@@ -929,52 +883,132 @@ export default function AdminOperatorsPage() {
             required
           />
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label htmlFor="op-village" className="block text-sm font-medium text-[#0F172A]">
-                Desa Tugas
-              </label>
-              <select
-                id="op-village"
-                value={villageId}
-                onChange={(e) => {
-                  setVillageId(e.target.value);
-                  setTpsNumber('');
-                }}
-                className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-[#0F172A]">Cakupan Wilayah Tugas</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setAssignmentMode('SINGLE_OR_GLOBAL')}
+                className={
+                  assignmentMode === 'SINGLE_OR_GLOBAL'
+                    ? 'rounded-lg border border-[#0F766E] bg-teal-50 px-3 py-2 text-xs font-semibold text-[#0F766E]'
+                    : 'rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#475569] hover:bg-slate-50'
+                }
               >
-                <option value="">Semua Desa (Lintas Wilayah)</option>
-                {villages.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name} ({v.tps_count} TPS)
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="op-tps" className="block text-sm font-medium text-[#0F172A]">
-                Nomor TPS
-              </label>
-              <select
-                id="op-tps"
-                value={tpsNumber}
-                disabled={!selectedFormVillage}
-                onChange={(e) => setTpsNumber(e.target.value)}
-                className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100 disabled:bg-slate-100"
+                1 TPS / 1 Desa / Semua Desa
+              </button>
+              <button
+                type="button"
+                onClick={() => setAssignmentMode('MULTI_VILLAGES')}
+                className={
+                  assignmentMode === 'MULTI_VILLAGES'
+                    ? 'rounded-lg border border-[#0F766E] bg-teal-50 px-3 py-2 text-xs font-semibold text-[#0F766E]'
+                    : 'rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#475569] hover:bg-slate-50'
+                }
               >
-                <option value="">Semua TPS di desa ini</option>
-                {selectedFormVillage &&
-                  Array.from({ length: selectedFormVillage.tps_count }, (_, idx) => idx + 1).map(
-                    (num) => (
-                      <option key={num} value={String(num)}>
-                        TPS {num}
-                      </option>
-                    ),
-                  )}
-              </select>
+                Beberapa Desa (Operator OPD)
+              </button>
             </div>
           </div>
+
+          {assignmentMode === 'SINGLE_OR_GLOBAL' ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label htmlFor="op-village" className="block text-sm font-medium text-[#0F172A]">
+                  Desa Tugas
+                </label>
+                <select
+                  id="op-village"
+                  value={villageId}
+                  onChange={(e) => {
+                    setVillageId(e.target.value);
+                    setTpsNumber('');
+                  }}
+                  className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
+                >
+                  <option value="">Semua Desa (Lintas Wilayah)</option>
+                  {villages.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name} ({v.tps_count} TPS)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="op-tps" className="block text-sm font-medium text-[#0F172A]">
+                  Nomor TPS
+                </label>
+                <select
+                  id="op-tps"
+                  value={tpsNumber}
+                  disabled={!selectedFormVillage}
+                  onChange={(e) => setTpsNumber(e.target.value)}
+                  className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100 disabled:bg-slate-100"
+                >
+                  <option value="">Semua TPS di desa ini</option>
+                  {selectedFormVillage &&
+                    Array.from({ length: selectedFormVillage.tps_count }, (_, idx) => idx + 1).map(
+                      (num) => (
+                        <option key={num} value={String(num)}>
+                          TPS {num}
+                        </option>
+                      ),
+                    )}
+                </select>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#0F172A]">
+                  Pilih Desa Tugas OPD ({assignedVillageIds.length} terpilih)
+                </span>
+                {assignedVillageIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setAssignedVillageIds([])}
+                    className="text-xs font-semibold text-[#B91C1C] hover:underline"
+                  >
+                    Kosongkan Pilihan
+                  </button>
+                )}
+              </div>
+              <input
+                type="search"
+                value={multiVillageSearch}
+                onChange={(e) => setMultiVillageSearch(e.target.value)}
+                placeholder="Cari nama desa atau kecamatan..."
+                className="min-h-[38px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-[#0F172A] focus:border-[#0F766E] focus:outline-none"
+              />
+              <div className="grid max-h-44 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                {filteredModalVillages.map((v) => {
+                  const checked = assignedVillageIds.includes(v.id);
+                  return (
+                    <label
+                      key={v.id}
+                      className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs hover:bg-teal-50/40"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setAssignedVillageIds((prev) =>
+                            prev.includes(v.id) ? prev.filter((id) => id !== v.id) : [...prev, v.id],
+                          )
+                        }
+                        className="h-4 w-4 accent-[#0F766E]"
+                      />
+                      <span className="truncate font-medium text-[#0F172A]">
+                        {v.name}{' '}
+                        <span className="text-[#475569]">({v.district_name})</span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <Input

@@ -123,6 +123,7 @@ export type AuthenticatedOperator = Pick<
   | 'id'
   | 'full_name'
   | 'village_id'
+  | 'assigned_village_ids'
   | 'tps_number'
   | 'token_version'
   | 'active_session_id'
@@ -160,7 +161,7 @@ export async function requireOperatorSession(options?: {
     const { data: op, error: opError } = await adminClient
       .from('operators')
       .select(
-        'id, full_name, village_id, tps_number, token_version, active_session_id, active_session_expires_at, is_active',
+        'id, full_name, village_id, assigned_village_ids, tps_number, token_version, active_session_id, active_session_expires_at, is_active',
       )
       .eq('id', payload.sub)
       .maybeSingle<AuthenticatedOperator>();

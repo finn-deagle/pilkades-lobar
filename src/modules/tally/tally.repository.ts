@@ -72,7 +72,7 @@ function isPgUniqueViolation(err: unknown): boolean {
 }
 
 export class TallyRepository {
-  async listVillages(villageId?: string): Promise<TallyVillageSummary[]> {
+  async listVillages(villageFilter?: string | string[]): Promise<TallyVillageSummary[]> {
     const supabase = createAdminClient();
     let query = supabase
       .from('villages')
@@ -80,8 +80,11 @@ export class TallyRepository {
       .order('name', { ascending: true })
       .range(0, 499);
 
-    if (villageId) {
-      query = query.eq('id', villageId);
+    if (typeof villageFilter === 'string') {
+      query = query.eq('id', villageFilter);
+    } else if (Array.isArray(villageFilter)) {
+      if (villageFilter.length === 0) return [];
+      query = query.in('id', villageFilter);
     }
 
     const { data, error } = await query;

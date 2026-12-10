@@ -5,6 +5,7 @@ export const CreateOperatorSchema = z
   .object({
     full_name: z.string().trim().min(2, 'Nama operator minimal 2 karakter').max(150),
     village_id: uuidSchema.nullable().optional(),
+    assigned_village_ids: z.array(uuidSchema).max(77).optional(),
     tps_number: z
       .number()
       .int('Nomor TPS harus bilangan bulat')
@@ -35,6 +36,11 @@ export const CreateOperatorSchema = z
   })
   .strict()
   .refine(
+    (v) =>
+      !(v.assigned_village_ids && v.assigned_village_ids.length > 0 && v.tps_number !== null && v.tps_number !== undefined),
+    { message: 'Operator multi-desa tidak dapat dikunci ke satu nomor TPS.' },
+  )
+  .refine(
     (v) => v.tps_number === null || v.tps_number === undefined || Boolean(v.village_id),
     { message: 'Jika Nomor TPS dipilih, Desa wajib dipilih terlebih dahulu.' },
   )
@@ -53,6 +59,7 @@ export const UpdateOperatorSchema = z
   .object({
     full_name: z.string().trim().min(2, 'Nama operator minimal 2 karakter').max(150).optional(),
     village_id: uuidSchema.nullable().optional(),
+    assigned_village_ids: z.array(uuidSchema).max(77).optional(),
     tps_number: z
       .number()
       .int('Nomor TPS harus bilangan bulat')
@@ -84,6 +91,7 @@ export const UpdateOperatorSchema = z
     (v) =>
       v.full_name !== undefined ||
       v.village_id !== undefined ||
+      v.assigned_village_ids !== undefined ||
       v.tps_number !== undefined ||
       v.username !== undefined ||
       v.operator_code !== undefined ||

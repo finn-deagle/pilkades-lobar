@@ -44,7 +44,17 @@ export class TallyService {
     villageId: string,
     tpsNumber: number,
   ): Promise<ServiceResult<{ village: TallyVillageSummary }>> {
-    if (operator.village_id !== null && operator.village_id !== villageId) {
+    const assignedVillageIds = operator.assigned_village_ids ?? [];
+    if (assignedVillageIds.length > 0) {
+      if (!assignedVillageIds.includes(villageId)) {
+        return {
+          ok: false,
+          code: 'FORBIDDEN',
+          message: 'Anda hanya memiliki akses ke desa-desa yang ditugaskan.',
+          status: 403,
+        };
+      }
+    } else if (operator.village_id !== null && operator.village_id !== villageId) {
       return {
         ok: false,
         code: 'FORBIDDEN',
@@ -53,7 +63,11 @@ export class TallyService {
       };
     }
 
-    if (operator.tps_number !== null && operator.tps_number !== tpsNumber) {
+    if (
+      assignedVillageIds.length === 0 &&
+      operator.tps_number !== null &&
+      operator.tps_number !== tpsNumber
+    ) {
       return {
         ok: false,
         code: 'FORBIDDEN',
@@ -167,7 +181,11 @@ export class TallyService {
   }
 
   async getOperatorVillages(operator: AuthenticatedOperator, schedule: ScheduleStatus) {
-    const villages = await this.repo.listVillages(operator.village_id ?? undefined);
+    const assignedVillageIds = operator.assigned_village_ids ?? [];
+    const villages =
+      assignedVillageIds.length > 0
+        ? await this.repo.listVillages(assignedVillageIds)
+        : await this.repo.listVillages(operator.village_id ?? undefined);
     const villageIds = villages.map((v) => v.id);
 
     const [candidates, submissions] = await Promise.all([
@@ -188,15 +206,17 @@ export class TallyService {
     }
 
     const assignmentScope =
-      operator.village_id && operator.tps_number !== null
-        ? 'SINGLE_TPS'
-        : operator.village_id
-          ? 'SINGLE_VILLAGE'
-          : 'ALL_VILLAGES';
+      assignedVillageIds.length > 0
+        ? 'MULTI_VILLAGES'
+        : operator.village_id && operator.tps_number !== null
+          ? 'SINGLE_TPS'
+          : operator.village_id
+            ? 'SINGLE_VILLAGE'
+            : 'ALL_VILLAGES';
 
     const mappedVillages = villages.map((village) => {
       const allowedTpsNumbers: number[] = [];
-      if (operator.tps_number !== null) {
+      if (assignedVillageIds.length === 0 && operator.tps_number !== null) {
         if (operator.tps_number >= 1 && operator.tps_number <= village.tps_count) {
           allowedTpsNumbers.push(operator.tps_number);
         }

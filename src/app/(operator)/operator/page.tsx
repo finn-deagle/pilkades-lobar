@@ -31,7 +31,7 @@ import { formatDateWita, formatNumberID, formatShortDateID } from '@/shared/util
 import { compressC1Image } from '@/shared/utils/image-compress';
 import { ALLOWED_IMAGE_MIMES, MAX_C1_FILE_SIZE_BYTES } from '@/shared/utils/magic-bytes';
 
-type AssignmentScope = 'SINGLE_TPS' | 'SINGLE_VILLAGE' | 'ALL_VILLAGES';
+type AssignmentScope = 'SINGLE_TPS' | 'SINGLE_VILLAGE' | 'MULTI_VILLAGES' | 'ALL_VILLAGES';
 
 interface OperatorCandidateItem {
   id: string;

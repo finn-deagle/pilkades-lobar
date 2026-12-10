@@ -7,6 +7,8 @@ export interface PublicOperator {
   full_name: string;
   village_id: string | null;
   village_name: string | null;
+  assigned_village_ids: string[];
+  assigned_villages: Array<{ id: string; name: string }>;
   tps_number: number | null;
   username: string | null;
   operator_code: string | null;
@@ -33,13 +35,23 @@ type OperatorWithVillage = OperatorRow & {
   villages: { name: string } | null;
 };
 
-export function toPublicOperator(row: OperatorWithVillage): PublicOperator {
+export function toPublicOperator(
+  row: OperatorWithVillage,
+  villageNameMap?: Map<string, string>,
+): PublicOperator {
   const activeSession = hasActiveOperatorSession(row);
+  const assignedIds = row.assigned_village_ids ?? [];
+  const assignedVillages = assignedIds.map((id) => ({
+    id,
+    name: villageNameMap?.get(id) ?? id,
+  }));
   return {
     id: row.id,
     full_name: row.full_name,
     village_id: row.village_id,
     village_name: row.villages?.name ?? null,
+    assigned_village_ids: assignedIds,
+    assigned_villages: assignedVillages,
     tps_number: row.tps_number,
     username: row.username,
     operator_code: row.operator_code,
@@ -92,7 +104,41 @@ export class OperatorsRepository {
       from += pageSize;
     }
 
-    return allRows.map(toPublicOperator);
+    const villageNameMap = await this.buildVillageNameMapForRows(allRows);
+    return allRows.map((row) => toPublicOperator(row, villageNameMap));
+  }
+
+  private async buildVillageNameMapForRows(
+    rows: Array<{ assigned_village_ids?: string[] | null }>,
+  ): Promise<Map<string, string>> {
+    const ids = new Set<string>();
+    for (const row of rows) {
+      for (const vid of row.assigned_village_ids ?? []) {
+        ids.add(vid);
+      }
+    }
+    const map = new Map<string, string>();
+    if (ids.size === 0) return map;
+
+    const supabase = createAdminClient();
+    const { data, error } = await supabase
+      .from('villages')
+      .select('id, name')
+      .in('id', Array.from(ids));
+
+    if (error) throw error;
+    for (const v of (data as Array<{ id: string; name: string }>) ?? []) {
+      map.set(v.id, v.name);
+    }
+    return map;
+  }
+
+  async findVillagesByIds(ids: string[]): Promise<Array<{ id: string; name: string }>> {
+    if (ids.length === 0) return [];
+    const supabase = createAdminClient();
+    const { data, error } = await supabase.from('villages').select('id, name').in('id', ids);
+    if (error) throw error;
+    return (data as Array<{ id: string; name: string }>) ?? [];
   }
 
   async findRowById(id: string): Promise<OperatorWithVillage | null> {
@@ -168,6 +214,7 @@ export class OperatorsRepository {
   async create(input: {
     full_name: string;
     village_id: string | null;
+    assigned_village_ids?: string[];
     tps_number: number | null;
     username: string | null;
     password_hash: string | null;
@@ -184,7 +231,8 @@ export class OperatorsRepository {
       .single<OperatorWithVillage>();
 
     if (error || !data) throw error ?? new Error('Gagal membuat operator.');
-    return toPublicOperator(data);
+    const villageNameMap = await this.buildVillageNameMapForRows([data]);
+    return toPublicOperator(data, villageNameMap);
   }
 
   async createMany(
@@ -213,6 +261,7 @@ export class OperatorsRepository {
         OperatorRow,
         | 'full_name'
         | 'village_id'
+        | 'assigned_village_ids'
         | 'tps_number'
         | 'username'
         | 'password_hash'
@@ -242,7 +291,9 @@ export class OperatorsRepository {
       .maybeSingle<OperatorWithVillage>();
 
     if (error) throw error;
-    return data ? toPublicOperator(data) : null;
+    if (!data) return null;
+    const villageNameMap = await this.buildVillageNameMapForRows([data]);
+    return toPublicOperator(data, villageNameMap);
   }
 
   async delete(id: string): Promise<boolean> {

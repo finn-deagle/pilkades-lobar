@@ -60,6 +60,7 @@ export interface OperatorRow {
   id: string;
   full_name: string;
   village_id: string | null;
+  assigned_village_ids: string[];
   tps_number: number | null;
   username: string | null;
   password_hash: string | null;

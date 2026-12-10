@@ -113,6 +113,7 @@ pnpm dlx vercel --prod
   6. `20261206000003_operator_single_session.sql` *(pembatasan 1 sesi aktif tunggal & peringatan login ganda)*
   7. `20261206000004_operator_spam_autolock.sql` *(Auto-Lock Spam Operator & indeks komposit `audit_logs`)*
   8. `20261208000001_public_toggle_and_leader_link.sql` *(toggle `is_public_recap_enabled` & hash Magic Link Portal Pimpinan)*
+  9. `20261210000001_operator_multi_villages.sql` *(dukungan penugasan Operator OPD ke beberapa desa `assigned_village_ids`)*
 - [ ] *Row Level Security (RLS)* aktif (`ENABLED`) pada seluruh **9 tabel** (`districts`, `villages`, `candidates`, `admin_profiles`, `system_settings`, `operators`, `tps_submissions`, `tps_vote_entries`, `audit_logs`).
 - [ ] Private Storage Bucket **`c1-evidences`** aktif dengan `public = false`, batas ukuran `5 MB`, dan hanya menerima `image/jpeg`, `image/png`, `image/webp`.
 - [ ] Tabel `public.tps_submissions` masuk ke publication `supabase_realtime`.

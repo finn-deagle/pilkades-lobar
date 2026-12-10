@@ -14,7 +14,8 @@ Format dokumen ini mengacu pada standar internasional [Keep a Changelog](https:/
 - **Kembalikan TPS ke Draft oleh Admin (`POST /api/v1/admin/verifications/[id]/reopen`):** Tombol **Kembalikan ke Draft (Minta Operator Perbaiki)** di `/admin` (dengan alasan wajib tercatat di `audit_logs`) untuk mengembalikan pengajuan `MENUNGGU_VERIFIKASI` menjadi `DRAFT` dan menampilkan banner catatan perbaikan Admin di `/operator`.
 
 ### Changed
-- **Penghapusan Pembatasan 1 Perangkat Operator:** Menghapus penguncian `SESSION_ALREADY_ACTIVE` (`409`) pada `loginOperator` dan pencocokan `active_session_id` di `requireOperatorSession`, sehingga Operator dapat masuk kembali dari perangkat/browser lain tanpa tertolak login ganda (kontrol keamanan tetap melalui `is_active` dan rotasi `token_version`).
+- **Penghapusan Pembatasan 1 Perangkat Operator & Pembersihan UI:** Menghapus penguncian `SESSION_ALREADY_ACTIVE` (`409`) pada `loginOperator`, pencocokan `active_session_id` di `requireOperatorSession`, serta badge/filter/banner peringatan login ganda di `/admin/operators`.
+- **Operator Multi-Desa (OPD):** Menambahkan kolom `assigned_village_ids UUID[]` (`20261210000001_operator_multi_villages.sql`), validasi cakupan `MULTI_VILLAGES` di modul Tally, dan pemilih multi-desa pada `/admin/operators`.
 - **Migrasi DB `20261208000001_public_toggle_and_leader_link.sql`:** Penambahan kolom `is_public_recap_enabled`, `leader_magic_token_hash`, dan `leader_token_version` pada `public.system_settings`.
 
 ---

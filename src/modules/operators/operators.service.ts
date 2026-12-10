@@ -38,7 +38,20 @@ export class OperatorsService {
   }
 
   async createOperator(dto: CreateOperatorDTO, admin: AdminProfileRow, ip: string | null) {
-    if (dto.village_id && dto.tps_number) {
+    const assignedVillageIds = Array.from(new Set(dto.assigned_village_ids ?? []));
+    const isMultiVillage = assignedVillageIds.length > 0;
+
+    if (isMultiVillage) {
+      const existingVillages = await this.repo.findVillagesByIds(assignedVillageIds);
+      if (existingVillages.length !== assignedVillageIds.length) {
+        return {
+          ok: false as const,
+          code: 'NOT_FOUND' as const,
+          message: 'Sebagian desa yang dipilih untuk Operator OPD tidak ditemukan.',
+          status: 404,
+        };
+      }
+    } else if (dto.village_id && dto.tps_number) {
       const village = await this.repo.findVillageInfo(dto.village_id);
       if (!village) {
         return {
@@ -75,8 +88,9 @@ export class OperatorsService {
 
       const created = await this.repo.create({
         full_name: dto.full_name,
-        village_id: dto.village_id ?? null,
-        tps_number: dto.village_id ? (dto.tps_number ?? null) : null,
+        village_id: isMultiVillage ? null : (dto.village_id ?? null),
+        assigned_village_ids: isMultiVillage ? assignedVillageIds : [],
+        tps_number: isMultiVillage ? null : dto.village_id ? (dto.tps_number ?? null) : null,
         username: normalizedUsername,
         password_hash: passwordHash,
         operator_code: normalizedCode,
@@ -211,16 +225,38 @@ export class OperatorsService {
       };
     }
 
-    const nextVillageId =
-      dto.village_id !== undefined ? dto.village_id : existing.village_id;
-    const nextTpsNumber =
-      dto.tps_number !== undefined
+    const nextAssignedIds =
+      dto.assigned_village_ids !== undefined
+        ? Array.from(new Set(dto.assigned_village_ids))
+        : (existing.assigned_village_ids ?? []);
+    const isMultiVillage = nextAssignedIds.length > 0;
+
+    if (dto.assigned_village_ids !== undefined && isMultiVillage) {
+      const existingVillages = await this.repo.findVillagesByIds(nextAssignedIds);
+      if (existingVillages.length !== nextAssignedIds.length) {
+        return {
+          ok: false as const,
+          code: 'NOT_FOUND' as const,
+          message: 'Sebagian desa yang dipilih untuk Operator OPD tidak ditemukan.',
+          status: 404,
+        };
+      }
+    }
+
+    const nextVillageId = isMultiVillage
+      ? null
+      : dto.village_id !== undefined
+        ? dto.village_id
+        : existing.village_id;
+    const nextTpsNumber = isMultiVillage
+      ? null
+      : dto.tps_number !== undefined
         ? dto.tps_number
         : dto.village_id === null
           ? null
           : existing.tps_number;
 
-    if (nextTpsNumber !== null && !nextVillageId) {
+    if (!isMultiVillage && nextTpsNumber !== null && !nextVillageId) {
       return {
         ok: false as const,
         code: 'VALIDATION_ERROR' as const,
@@ -229,7 +265,7 @@ export class OperatorsService {
       };
     }
 
-    if (nextVillageId && nextTpsNumber !== null) {
+    if (!isMultiVillage && nextVillageId && nextTpsNumber !== null) {
       const village = await this.repo.findVillageInfo(nextVillageId);
       if (!village) {
         return {
@@ -254,6 +290,7 @@ export class OperatorsService {
         OperatorRow,
         | 'full_name'
         | 'village_id'
+        | 'assigned_village_ids'
         | 'tps_number'
         | 'username'
         | 'operator_code'
@@ -269,8 +306,20 @@ export class OperatorsService {
     > = {};
 
     if (dto.full_name !== undefined) patch.full_name = dto.full_name;
-    if (dto.village_id !== undefined) patch.village_id = dto.village_id;
-    if (dto.tps_number !== undefined || dto.village_id === null) {
+    if (dto.assigned_village_ids !== undefined) {
+      patch.assigned_village_ids = nextAssignedIds;
+      if (isMultiVillage) {
+        patch.village_id = null;
+        patch.tps_number = null;
+      }
+    }
+    if (!isMultiVillage && dto.village_id !== undefined) {
+      patch.village_id = dto.village_id;
+      if (dto.assigned_village_ids === undefined) {
+        patch.assigned_village_ids = [];
+      }
+    }
+    if (isMultiVillage || dto.tps_number !== undefined || dto.village_id === null) {
       patch.tps_number = nextTpsNumber;
     }
     if (dto.username !== undefined) patch.username = dto.username ? dto.username.toLowerCase() : null;
