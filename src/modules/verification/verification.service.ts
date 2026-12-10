@@ -623,6 +623,7 @@ export class VerificationService {
       all: scopedVillages.length,
       needs_verification: 0,
       has_draft: 0,
+      has_empty_tps: 0,
       not_started: 0,
       all_verified: 0,
     };
@@ -668,6 +669,7 @@ export class VerificationService {
 
       if (needsVerification) counts.needs_verification += 1;
       if (hasDraft) counts.has_draft += 1;
+      if (emptyCount > 0) counts.has_empty_tps += 1;
       if (notStarted) counts.not_started += 1;
       if (allVerified) counts.all_verified += 1;
 
@@ -696,12 +698,19 @@ export class VerificationService {
     const filteredByCategory = mappedVillages.filter((v) => {
       if (query.category === 'NEEDS_VERIFICATION') return v.pending_tps_count > 0;
       if (query.category === 'HAS_DRAFT') return v.draft_tps_count > 0;
+      if (query.category === 'HAS_EMPTY_TPS') return v.empty_tps_count > 0;
       if (query.category === 'NOT_STARTED') return v.is_not_started;
       if (query.category === 'ALL_VERIFIED') return v.is_all_verified;
       return true;
     });
 
     filteredByCategory.sort((a, b) => {
+      if (query.category === 'HAS_EMPTY_TPS') {
+        if (b.empty_tps_count !== a.empty_tps_count) {
+          return b.empty_tps_count - a.empty_tps_count;
+        }
+        return a.village_name.localeCompare(b.village_name, 'id');
+      }
       const rank = (v: typeof a) => {
         if (v.pending_tps_count > 0) return 0;
         if (v.draft_tps_count > 0) return 1;

@@ -331,6 +331,7 @@ export default function PimpinanPortalPage() {
       }
       if (monCategory === 'NEEDS_VERIFICATION') return row.pending_tps_count > 0;
       if (monCategory === 'HAS_DRAFT') return row.draft_tps_count > 0;
+      if (monCategory === 'HAS_EMPTY_TPS') return row.empty_tps_count > 0;
       if (monCategory === 'NOT_STARTED') return row.is_not_started;
       if (monCategory === 'ALL_VERIFIED') return row.is_all_verified;
       return true;

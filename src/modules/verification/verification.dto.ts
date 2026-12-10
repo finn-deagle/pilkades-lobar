@@ -82,7 +82,7 @@ export const CorrectSubmissionSchema = z
   );
 
 export const MonitoringCategorySchema = z
-  .enum(['ALL', 'NEEDS_VERIFICATION', 'HAS_DRAFT', 'NOT_STARTED', 'ALL_VERIFIED'])
+  .enum(['ALL', 'NEEDS_VERIFICATION', 'HAS_DRAFT', 'HAS_EMPTY_TPS', 'NOT_STARTED', 'ALL_VERIFIED'])
   .default('ALL');
 
 export const MonitoringVillagesQuerySchema = z

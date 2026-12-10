@@ -1,6 +1,7 @@
 'use client';
 
-import { RefreshCw, Search } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Copy, RefreshCw, Search } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
 import { cn } from '@/lib/utils';
@@ -11,6 +12,7 @@ export type MonitoringCategory =
   | 'ALL'
   | 'NEEDS_VERIFICATION'
   | 'HAS_DRAFT'
+  | 'HAS_EMPTY_TPS'
   | 'NOT_STARTED'
   | 'ALL_VERIFIED';
 
@@ -43,6 +45,7 @@ export interface MonitoringVillagesResponse {
     all: number;
     needs_verification: number;
     has_draft: number;
+    has_empty_tps?: number;
     not_started: number;
     all_verified: number;
   };
@@ -91,13 +94,19 @@ export function MonitoringMatrix({
   onRefresh,
   onOpenSubmission,
 }: MonitoringMatrixProps) {
+  const [copiedEmptyList, setCopiedEmptyList] = useState(false);
+
   const counts = data?.counts ?? {
     all: 0,
     needs_verification: 0,
     has_draft: 0,
+    has_empty_tps: 0,
     not_started: 0,
     all_verified: 0,
   };
+
+  const emptyVillagesCount =
+    counts.has_empty_tps ?? (data?.villages ?? []).filter((v) => v.empty_tps_count > 0).length;
 
   const totals = data?.totals ?? {
     total_tps: 0,
@@ -111,9 +120,30 @@ export function MonitoringMatrix({
     { id: 'ALL', label: 'Semua Desa', count: counts.all },
     { id: 'NEEDS_VERIFICATION', label: 'Perlu Verifikasi', count: counts.needs_verification },
     { id: 'HAS_DRAFT', label: 'Masih Draft', count: counts.has_draft },
+    { id: 'HAS_EMPTY_TPS', label: 'Ada TPS Kosong', count: emptyVillagesCount },
     { id: 'NOT_STARTED', label: 'Belum Masuk', count: counts.not_started },
     { id: 'ALL_VERIFIED', label: '100% Valid', count: counts.all_verified },
   ];
+
+  async function handleCopyEmptyTpsList() {
+    const rowsWithEmpty = (data?.villages ?? []).filter((v) => v.empty_tps_count > 0);
+    if (rowsWithEmpty.length === 0) return;
+    const lines = rowsWithEmpty.map((v) => {
+      const emptyNums = v.tps_grid
+        .filter((cell) => cell.status === 'BELUM_DIISI')
+        .map((cell) => `TPS ${String(cell.tps_number).padStart(2, '0')}`)
+        .join(', ');
+      return `- Kec. ${v.district_name} • ${v.village_name} (${v.empty_tps_count} TPS): ${emptyNums}`;
+    });
+    const text = `Daftar TPS Belum Input (${rowsWithEmpty.length} Desa):\n${lines.join('\n')}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedEmptyList(true);
+      setTimeout(() => setCopiedEmptyList(false), 2500);
+    } catch {
+      // Ignore clipboard rejection in restricted contexts.
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -158,13 +188,35 @@ export function MonitoringMatrix({
                 dan bukti Form C1 langsung di workspace verifikasi.
               </CardDescription>
             </div>
-            <Button type="button" variant="outline" size="sm" onClick={onRefresh}>
-              <RefreshCw
-                className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')}
-                aria-hidden="true"
-              />
-              <span>Segarkan Matriks</span>
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {category === 'HAS_EMPTY_TPS' && (data?.villages ?? []).length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleCopyEmptyTpsList()}
+                >
+                  {copiedEmptyList ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                      <span>Daftar Tersalin</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Salin Daftar TPS Kosong</span>
+                    </>
+                  )}
+                </Button>
+              )}
+              <Button type="button" variant="outline" size="sm" onClick={onRefresh}>
+                <RefreshCw
+                  className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')}
+                  aria-hidden="true"
+                />
+                <span>Segarkan Matriks</span>
+              </Button>
+            </div>
           </div>
         </CardHeader>
 
@@ -290,6 +342,15 @@ export function MonitoringMatrix({
                           style={{ width: `${verifiedPct}%` }}
                         />
                       </div>
+                      {village.empty_tps_count > 0 && (
+                        <p className="mt-1.5 text-[11px] font-medium text-[#B91C1C]">
+                          Belum input ({village.empty_tps_count}):{' '}
+                          {village.tps_grid
+                            .filter((cell) => cell.status === 'BELUM_DIISI')
+                            .map((cell) => `TPS ${String(cell.tps_number).padStart(2, '0')}`)
+                            .join(', ')}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex flex-1 flex-wrap gap-1.5">
